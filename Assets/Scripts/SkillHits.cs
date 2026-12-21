@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// When a skill lands, damages the breakable object in front of the player.
 /// </summary>
-[RequireComponent(typeof(PlayerSkills))]
+[RequireComponent(typeof(PlayerSkills), typeof(SkillLevels))]
 public class SkillHits : MonoBehaviour
 {
     [Serializable]
@@ -26,8 +26,14 @@ public class SkillHits : MonoBehaviour
     [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.1f, height = 1.45f, radius = 0.2f, pushSpeed = 8f };
 
     PlayerSkills skills;
+    SkillLevels levels;
 
-    void Awake() => skills = GetComponent<PlayerSkills>();
+    void Awake()
+    {
+        skills = GetComponent<PlayerSkills>();
+        levels = GetComponent<SkillLevels>();
+    }
+
     void OnEnable() => skills.SkillImpact += Hit;
     void OnDisable() => skills.SkillImpact -= Hit;
 
@@ -39,7 +45,7 @@ public class SkillHits : MonoBehaviour
                 strike.reach - strike.radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
 
         Breakable target = hit.collider.GetComponentInParent<Breakable>();
-        if (target != null) target.TakeHit(strike.damage, hit.point, transform.forward, strike.pushSpeed);
+        if (target != null) target.TakeHit(strike.damage * levels.DamageMultiplier(skill), hit.point, transform.forward, strike.pushSpeed);
     }
 
     Strike Get(SkillType skill) => skill switch
