@@ -836,7 +836,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillHits
   punch:
-    damage: 34
+    damage: 30
     reach: 1
     height: 1.48
     radius: 0.08
@@ -872,7 +872,14 @@ MonoBehaviour:
   - {r: 0.6, g: 0.15, b: 1, a: 1}
   - {r: 1, g: 0.1, b: 0.08, a: 1}
   - {r: 1, g: 0.72, b: 0.1, a: 1}
-  damagePerLevel: 0.5
+  damageGrowth: 2
+  masteryPerDamage: 1
+  masteryToNextLevel:
+  - 100
+  - 300
+  - 700
+  - 3000
+  - 6000
 --- !u!114 &7372511558558801674
 MonoBehaviour:
   m_ObjectHideFlags: 0

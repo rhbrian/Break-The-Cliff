@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>Runs the game loop: break the object, choose an upgrade, face the next object, and finish at the last one.</summary>
+/// <summary>Runs the game loop: break the object, face the next one, and finish at the last one.</summary>
 public class StageManager : MonoBehaviour
 {
     [Tooltip("Objects to break, in order. Breaking the last one ends the game.")]
@@ -9,10 +9,12 @@ public class StageManager : MonoBehaviour
     [Tooltip("The first stage's object, already placed in the scene. Later ones line up with its front face.")]
     [SerializeField] Breakable current;
     [SerializeField] SkillLevels player;
-    [SerializeField] UpgradeMenu menu;
     [SerializeField] EndScreen endScreen;
-    [Tooltip("Seconds to watch the pieces fall before the upgrade choice appears.")]
-    [SerializeField] float menuDelay = 1.5f;
+    [Tooltip("Seconds to watch the pieces fall before moving to the next object.")]
+    [SerializeField] float nextStageDelay = 2.5f;
+    [Tooltip("Black image covering the screen while the next object is put in place.")]
+    [SerializeField] UnityEngine.UI.Graphic fade;
+    [SerializeField] float fadeTime = 0.3f;
     [Tooltip("Seconds to watch the last object fall before the end screen appears.")]
     [SerializeField] float endDelay = 4f;
 
@@ -33,7 +35,11 @@ public class StageManager : MonoBehaviour
         current.Broken += OnBroken;
     }
 
-    void OnBroken() => StartCoroutine(Stage >= stages.Length ? EndGame() : OfferUpgrade());
+    void OnBroken()
+    {
+        player.LevelUpReadySkills();
+        StartCoroutine(Stage >= stages.Length ? EndGame() : GoToNextStage());
+    }
 
     IEnumerator EndGame()
     {
@@ -42,23 +48,25 @@ public class StageManager : MonoBehaviour
         endScreen.Open();
     }
 
-    IEnumerator OfferUpgrade()
+    IEnumerator GoToNextStage()
     {
-        yield return new WaitForSeconds(menuDelay);
-        if (!player.CanUpgradeAny)
-        {
-            NextStage();
-            yield break;
-        }
-        view.enabled = false; // frees the mouse and blocks skills while choosing
-        menu.Open(player, OnUpgradeChosen);
+        yield return new WaitForSeconds(nextStageDelay);
+        yield return Fade(1f);
+        NextStage();
+        yield return Fade(0f);
     }
 
-    void OnUpgradeChosen(SkillType skill)
+    IEnumerator Fade(float target)
     {
-        player.Upgrade(skill);
-        view.enabled = true;
-        NextStage();
+        fade.enabled = true;
+        Color color = fade.color;
+        while (color.a != target)
+        {
+            color.a = Mathf.MoveTowards(color.a, target, Time.deltaTime / fadeTime);
+            fade.color = color;
+            yield return null;
+        }
+        fade.enabled = target > 0f;
     }
 
     void NextStage()

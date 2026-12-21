@@ -102,7 +102,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6feccda3d00c49846859ed2a04dc36e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Breakable
-  maxHealth: 400
+  maxHealth: 1000
   intactModel: {fileID: 1539354292203166625}
   solidCollider: {fileID: 1463221775990826659}
   piecesPrefab: {fileID: 1122798251832090517, guid: 76b069b871459d647bef70476e516978, type: 3}
@@ -112,6 +112,7 @@ MonoBehaviour:
   shakeDistance: 0.025
   shakeTime: 0.2
   pushRadius: 1.8
+  minPush: 0.3
   piecesLifetime: 10
 --- !u!23 &1539354292203166625 stripped
 MeshRenderer:

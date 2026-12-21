@@ -2,21 +2,21 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Shows each skill's level as a segmented bar, in the color of that level.</summary>
+/// <summary>Shows each skill's level and its progress to the next one, in the color of the current level.</summary>
 public class MasteryBars : MonoBehaviour
 {
     [Serializable]
     public class Bar
     {
         public Text label;
-        [Tooltip("One segment per level, from left to right.")]
-        public Graphic[] segments;
+        public Text amount;
+        [Tooltip("Stretches from the left edge of the bar as mastery grows.")]
+        public Graphic fill;
     }
 
     [SerializeField] SkillLevels levels;
     [Tooltip("One bar per skill, in the order punch, kick, palm.")]
     [SerializeField] Bar[] bars;
-    [SerializeField] Color emptyColor = new Color(1f, 1f, 1f, 0.15f);
 
     void OnEnable()
     {
@@ -31,10 +31,12 @@ public class MasteryBars : MonoBehaviour
         for (int i = 0; i < bars.Length; i++)
         {
             var skill = (SkillType)i;
-            int level = levels.LevelOf(skill);
-            bars[i].label.text = $"{SkillLevels.NameOf(skill)}   Lv {level}" + (levels.CanUpgrade(skill) ? "" : " (max)");
-            for (int s = 0; s < bars[i].segments.Length; s++)
-                bars[i].segments[s].color = s < level ? levels.ColorOf(skill) : emptyColor;
+            float needed = levels.MasteryNeeded(skill);
+            float progress = needed > 0f ? levels.MasteryOf(skill) / needed : 1f;
+            bars[i].label.text = $"{SkillLevels.NameOf(skill)}   Lv {levels.LevelOf(skill)}";
+            bars[i].amount.text = needed <= 0f ? "MAX" : levels.IsReady(skill) ? "FULL" : $"{levels.MasteryOf(skill):0} / {needed:0}";
+            bars[i].fill.color = levels.ColorOf(skill);
+            bars[i].fill.rectTransform.anchorMax = new Vector2(progress, 1f);
         }
     }
 }
