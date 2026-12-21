@@ -40,7 +40,7 @@ public class PlayerSkills : MonoBehaviour
 
     static readonly int MovingId = Animator.StringToHash("Moving");
 
-    /// <summary>Raised when a skill begins (for the aura and impact lines).</summary>
+    /// <summary>Raised when a skill begins (for the wind lines and lining up the strike).</summary>
     public event Action<SkillType> SkillStarted;
 
     /// <summary>Raised on the frame the strike lands (for hits and breaking).</summary>
@@ -50,6 +50,9 @@ public class PlayerSkills : MonoBehaviour
 
     /// <summary>True when the right foot and hand lead, false when the left ones do.</summary>
     public bool RightForward { get; private set; }
+
+    /// <summary>True when the current punch or kick is done with the right hand or foot.</summary>
+    public bool StrikesWithRight { get; private set; }
 
     /// <summary>True during a skill, and until the player is back in the left-forward guard.</summary>
     public bool OutOfGuard => IsBusy || landed || RightForward || Time.time < resetUntil;
@@ -179,6 +182,7 @@ public class PlayerSkills : MonoBehaviour
 
         bool mirrored = RightForward; // the stance the skill starts from
         lastClip = PickClip(skill);
+        StrikesWithRight = lastClip.Contains("Left") == mirrored; // the clip's own side, swapped when it is mirrored
         last = skill;
         queued = null;
         resetUntil = 0f;

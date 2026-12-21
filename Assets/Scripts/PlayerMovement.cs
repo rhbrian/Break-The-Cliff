@@ -24,7 +24,7 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Closest distance to an unbroken object, leaving room to step into a strike (meters).")]
     [SerializeField] float standoff = 1.28f;
     [Tooltip("How far the player can walk from where they started (meters).")]
-    [SerializeField] float maxDistance = 30f;
+    [SerializeField] float maxDistance = 80f;
 
     [Header("Animation")]
     [Tooltip("Ground speed that matches the walk clips at normal playback speed (m/s).")]
@@ -104,8 +104,11 @@ public class PlayerMovement : MonoBehaviour
         input = skills.IsBusy ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
 
         var target = new Vector3(input.x * sideSpeed, 0f, input.y * (input.y <= 0f ? sideSpeed : wantsSprint ? sprintSpeed : forwardSpeed));
-        Velocity = Vector3.MoveTowards(Velocity, transform.rotation * target, acceleration * deltaTime);
-        Velocity = KeepClear(Velocity);
+        Vector3 wanted = transform.rotation * target;
+        Velocity = Vector3.MoveTowards(Velocity, wanted, acceleration * deltaTime);
+        // Also look where the player is trying to go: while sliding along an object, the velocity points past it.
+        Velocity = KeepClear(Velocity, wanted);
+        Velocity = KeepClear(Velocity, Velocity);
 
         Vector3 fromStart = transform.position + Velocity * deltaTime - startPosition;
         fromStart.y = 0f;
@@ -178,13 +181,12 @@ public class PlayerMovement : MonoBehaviour
         view.Face(startYaw);
     }
 
-    // Removes the part of the movement that would bring the player too close to an unbroken object.
-    Vector3 KeepClear(Vector3 velocity)
+    // Removes the part of the movement that would bring the player too close to an unbroken object in the given direction.
+    Vector3 KeepClear(Vector3 velocity, Vector3 heading)
     {
-        float speed = velocity.magnitude;
-        if (speed < 0.01f) return velocity;
+        if (heading.magnitude < 0.01f) return velocity;
 
-        Vector3 direction = velocity / speed;
+        Vector3 direction = heading.normalized;
         float radius = body.radius * 0.9f;
         Vector3 bottom = transform.position + Vector3.up * (radius + body.stepOffset);
         Vector3 top = transform.position + Vector3.up * (body.height - radius);

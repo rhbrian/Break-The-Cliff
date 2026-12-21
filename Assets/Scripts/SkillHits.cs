@@ -75,6 +75,11 @@ public class SkillHits : MonoBehaviour
         Strike strike = Get(skill);
         Breakable target = FindTarget(strike, out RaycastHit hit);
         if (target == null) return;
+        if (!target.CanBeHit)
+        {
+            skills.HitStop(hitStop);
+            return;
+        }
 
         float damage = strike.damage * levels.DamageMultiplier(skill);
         int level = levels.LevelOf(skill);
