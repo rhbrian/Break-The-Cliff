@@ -4,14 +4,15 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Shatters the surface of a breakable object where strikes land: rings of broken plates sunk toward a dark center,
-/// with cracks running out from them. Hitting the same spot again makes the hollow bigger and breaks it up more.
+/// and a web of cracks around them. Hitting the same spot again makes the hollow bigger and breaks it up more.
 /// </summary>
 public class ImpactCraters : MonoBehaviour
 {
     const int Spokes = 10;
     const int Slots = Spokes * 2; // points around each ring: one on every spoke and one between
-    const int CrackSteps = 4;
     const float Near = 0.35f, Far = 0.7f;
+    // How far out the cross cracks of the web are, compared to the edge of the hollow. One more for every hit.
+    static readonly float[] WebRings = { 1.38f, 1.85f, 2.4f };
     // Where the breaks between the rings of plates are, from the center to the edge.
     static readonly float[][] RingSets = { new[] { 0.34f, 1f }, new[] { 0.24f, 0.58f, 1f }, new[] { 0.17f, 0.42f, 0.7f, 1f } };
     const int MaxCraters = 12; // each one needs its own stencil value and place in the draw order
@@ -191,13 +192,7 @@ public class ImpactCraters : MonoBehaviour
             : t < Far ? Vector3.Lerp(near[slot], far[slot], (t - Near) / (Far - Near))
             : Vector3.Lerp(far[slot], edge[slot], (t - Far) / (1f - Far));
 
-        float length = size * Mathf.Min(0.55f + 0.15f * crater.hits, 1.5f);
-        for (int i = 0; i < Spokes; i++)
-        {
-            var own = new System.Random(crater.seed + 1 + i); // so one crack does not change the others
-            Vector3 from = Vector3.Lerp(center, edge[i * 2], 0.9f);
-            Crack(crater, own, from, Around(angles[i * 2]).normalized, length, size * 0.13f, CrackSteps, true);
-        }
+        Web(crater, center, edge, angles, size, Around);
 
         // The plates, from the middle outward, because the outer ones are in front.
         float[] rings = RingSets[Mathf.Clamp(crater.hits - 1, 0, RingSets.Length - 1)];
@@ -304,54 +299,103 @@ public class ImpactCraters : MonoBehaviour
         crater.bowl.SetVector(OutwardId, world);
     }
 
-    // Splits the surface open along a line of straight pieces with sharp corners. The groove has two walls that meet
-    // in the dark, and is seen through the opening like the bowl is.
-    void Crack(Crater crater, System.Random random, Vector3 from, Vector3 direction, float length, float width, int steps, bool forks)
+    // Carries the gaps between the plates on into the surface around them: a crack outward from every point of the edge,
+    // joined by cross cracks.
+    void Web(Crater crater, Vector3 center, Vector3[] edge, float[] angles, float size, System.Func<float, Vector3> around)
     {
+        var random = new System.Random(crater.seed + 1);
         float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-        Vector3 normal = crater.normal;
-        if (splinters)
-        {
-            // Wood splits along the grain.
-            Vector3 grain = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
-            direction = (grain * (Vector3.Dot(direction, grain) < 0f ? -1f : 1f) + direction * 0.12f).normalized;
-            length *= 2f;
-            width *= 0.6f;
-        }
-        length *= Range(0.65f, 1.2f);
-        width *= Range(0.75f, 1.2f);
-        float bend = splinters ? 7f : 32f;
-        float turn = random.Next(2) == 0 ? -1f : 1f;
+        int rings = Mathf.Min(crater.hits, WebRings.Length);
+        float WidthAt(int ring) => size * Mathf.Lerp(0.15f, 0.07f, ring / (float)WebRings.Length);
 
-        // Find the corners first, so neighboring pieces can share them.
-        var points = new List<Vector3> { from };
-        var facing = new List<Vector3> { normal };
-        for (int s = 0; s < steps; s++, turn = -turn)
+        // Where the cracks meet. Every ring is worked out each time, so the web keeps its shape as it spreads.
+        var nodes = new Vector3[WebRings.Length + 1, Spokes];
+        var solid = new bool[WebRings.Length + 1, Spokes];
+        for (int i = 0; i < Spokes; i++)
         {
-            Vector3 way = Quaternion.AngleAxis(turn * Range(0.4f, 1f) * bend, normal) * direction;
-            float stride = length / steps * Range(0.7f, 1.3f);
-            Vector3 to = Project(crater, points[s] + way * stride, out bool onSurface, out Vector3 surfaceNormal);
-            if (!onSurface) break;
-            points.Add(to);
-            facing.Add(surfaceNormal);
+            nodes[0, i] = Vector3.Lerp(center, edge[i * 2], 0.92f);
+            solid[0, i] = true;
+            for (int r = 1; r <= WebRings.Length; r++)
+            {
+                float angle = angles[i * 2] + Range(-0.13f, 0.13f), reach = size * WebRings[r - 1] * Range(0.88f, 1.12f);
+                if (r > rings + 1) continue;
+                nodes[r, i] = Project(crater, center + around(angle) * reach, out bool onSurface);
+                solid[r, i] = onSurface && solid[r - 1, i];
+            }
         }
-        int last = points.Count - 1;
-        if (last == 0) return;
 
+        var points = new List<Vector3>();
+        var widths = new List<float>();
+        for (int r = 1; r <= WebRings.Length; r++)
+        for (int i = 0; i < Spokes; i++)
+        {
+            int next = (i + 1) % Spokes;
+            bool there = Range(0f, 1f) < (splinters ? 0.55f : r == WebRings.Length ? 0.65f : 0.88f); // a few are missing
+            float sag = Range(0f, 0.14f), at = Range(0.25f, 0.45f), sag2 = Range(-0.03f, 0.1f), at2 = Range(0.55f, 0.8f);
+            float thick = Range(0.7f, 1.1f), thick2 = Range(0.7f, 1.3f);
+            if (r > rings || !there || !solid[r, i] || !solid[r, next]) continue;
+            Start(nodes[r, i], WidthAt(r) * 0.8f);
+            // Cross cracks bend toward the middle, like the threads of a web.
+            Add(Vector3.Lerp(Vector3.Lerp(nodes[r, i], nodes[r, next], at), center, sag), WidthAt(r) * thick);
+            Add(Vector3.Lerp(Vector3.Lerp(nodes[r, i], nodes[r, next], at2), center, sag2), WidthAt(r) * thick2);
+            Add(nodes[r, next], WidthAt(r) * 0.8f);
+            Groove(points, widths, crater.normal);
+        }
+        for (int i = 0; i < Spokes; i++)
+        {
+            Start(nodes[0, i], WidthAt(0));
+            for (int r = 1; r <= WebRings.Length; r++)
+            {
+                float bend = Range(-0.09f, 0.09f) * size, bend2 = Range(-0.09f, 0.09f) * size, end = Range(0.25f, 0.6f);
+                float thick = Range(0.65f, 1.35f), thick2 = Range(0.55f, 1.2f);
+                if (r > rings + 1 || !solid[r, i]) continue;
+                Vector3 from = nodes[r - 1, i], way = nodes[r, i] - from;
+                if (r > rings)
+                {
+                    // Past the last cross crack it closes in a short point.
+                    Add(from + way * end, 0f);
+                    continue;
+                }
+                Vector3 aside = Vector3.Cross(crater.normal, way).normalized;
+                Add(from + way * 0.35f + aside * bend, Mathf.Lerp(WidthAt(r - 1), WidthAt(r), 0.35f) * thick);
+                Add(from + way * 0.7f + aside * bend2, Mathf.Lerp(WidthAt(r - 1), WidthAt(r), 0.7f) * thick2);
+                Add(nodes[r, i], WidthAt(r));
+            }
+            if (widths[widths.Count - 1] > 0f) widths[widths.Count - 1] *= 0.5f; // it ran into an edge
+            if (points.Count > 1) Groove(points, widths, crater.normal);
+        }
+
+        void Start(Vector3 point, float width)
+        {
+            points.Clear();
+            widths.Clear();
+            points.Add(point);
+            widths.Add(width);
+        }
+
+        void Add(Vector3 point, float width)
+        {
+            points.Add(Project(crater, point, out _));
+            widths.Add(width);
+        }
+    }
+
+    // Splits the surface open along a line. The groove has two walls that meet in the dark, and is seen through its
+    // opening like the hollow is.
+    void Groove(List<Vector3> points, List<float> widths, Vector3 normal)
+    {
         Color inside = insideColor.linear;
-        Color top = inside * 0.2f, bottom = inside * 0.02f;
+        Color top = inside * 0.16f, bottom = Color.black;
         Vector3 left = default, right = default, deep = default;
-        for (int i = 0; i <= last; i++)
+        for (int i = 0; i < points.Count; i++)
         {
-            Vector3 along = points[Mathf.Min(i + 1, last)] - points[Mathf.Max(i - 1, 0)];
-            Vector3 side = Vector3.Cross(facing[i], along).normalized;
-            float t = i / (float)last;
-            float open = width * 0.5f * Mathf.Pow(1f - t, 1.2f); // a wedge at the edge that thins out quickly
-            Vector3 nextLeft = points[i] - side * (open * Range(0.7f, 1.3f));
-            Vector3 nextRight = points[i] + side * (open * Range(0.7f, 1.3f));
-            Vector3 nextDeep = points[i] - facing[i] * (open * 2.2f);
-            bool fork = Range(0f, 1f) < 0.6f, forkLeft = random.Next(2) == 0;
+            Vector3 along = points[Mathf.Min(i + 1, points.Count - 1)] - points[Mathf.Max(i - 1, 0)];
+            Vector3 side = Vector3.Cross(normal, along).normalized;
+            float open = widths[i] * 0.5f;
+            Vector3 nextLeft = points[i] - side * open;
+            Vector3 nextRight = points[i] + side * open;
+            Vector3 nextDeep = points[i] - normal * (open * 2f);
             if (i > 0)
             {
                 for (int part = 0; part < 2; part++) // the opening, and the same shape in black behind the walls
@@ -365,12 +409,6 @@ public class ImpactCraters : MonoBehaviour
             left = nextLeft;
             right = nextRight;
             deep = nextDeep;
-
-            if (forks && fork && i > 0 && i < last)
-            {
-                Vector3 branch = Quaternion.AngleAxis((forkLeft ? -1f : 1f) * Range(35f, 60f), normal) * direction;
-                Crack(crater, random, points[i], branch, length * 0.4f, open * 1.5f, 2, false);
-            }
         }
 
         void Wall(Vector3 a, Vector3 b, Vector3 deepA, Vector3 deepB, Vector3 inward)
@@ -422,17 +460,13 @@ public class ImpactCraters : MonoBehaviour
     }
 
     // Moves a local point onto the surface, along the direction the dent faces.
-    Vector3 Project(Crater crater, Vector3 point, out bool onSurface) => Project(crater, point, out onSurface, out _);
-
-    Vector3 Project(Crater crater, Vector3 point, out bool onSurface, out Vector3 surfaceNormal)
+    Vector3 Project(Crater crater, Vector3 point, out bool onSurface)
     {
-        surfaceNormal = crater.normal;
         float distance = Vector3.ProjectOnPlane(point - crater.center, crater.normal).magnitude;
         float slope = 0.03f + distance * 0.7f; // anything deeper is a gap between pieces or another face
         Vector3 flat = crater.center + Vector3.ProjectOnPlane(point - crater.center, crater.normal);
-        onSurface = FindSurface(transform.TransformPoint(flat + crater.normal * 0.4f), -transform.TransformDirection(crater.normal), out Vector3 surface, out Vector3 worldNormal);
+        onSurface = FindSurface(transform.TransformPoint(flat + crater.normal * 0.4f), -transform.TransformDirection(crater.normal), out Vector3 surface, out _);
         if (!onSurface) return flat;
-        surfaceNormal = transform.InverseTransformDirection(worldNormal);
 
         float height = Vector3.Dot(transform.InverseTransformPoint(surface) - crater.center, crater.normal);
         onSurface = height > -slope - 0.1f;

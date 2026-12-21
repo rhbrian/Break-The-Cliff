@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// An object that cracks as it takes damage and falls apart when its health runs out.
+/// An object that shatters where it is hit and falls apart when its health runs out.
 /// </summary>
 public class Breakable : MonoBehaviour
 {
@@ -12,7 +12,7 @@ public class Breakable : MonoBehaviour
     [SerializeField] int requiredLevel = 1;
     [Tooltip("Stand up again after the loose pieces are removed, to train on.")]
     [SerializeField] bool returns;
-    [Tooltip("The undamaged model. Hidden as soon as the object cracks.")]
+    [Tooltip("The undamaged model. Hidden when the object breaks.")]
     [SerializeField] Renderer intactModel;
     [Tooltip("Hit by strikes while the object is standing. Turned off when it breaks.")]
     [SerializeField] Collider solidCollider;
@@ -20,15 +20,6 @@ public class Breakable : MonoBehaviour
     [SerializeField] GameObject piecesPrefab;
     [Tooltip("Distance from the pivot to the face the player strikes (meters). Used to line stages up in front of the player.")]
     [SerializeField] float frontDepth;
-
-    [Header("Cracks")]
-    [Tooltip("How far pieces shift when the object is nearly broken (meters).")]
-    [SerializeField] float maxCrackShift = 0.012f;
-    [Tooltip("How far pieces twist when the object is nearly broken (degrees).")]
-    [SerializeField] float maxCrackTwist = 2.5f;
-
-    [Tooltip("How bright the inside looks through the gaps while the object stands. Dark gaps read as deep cracks.")]
-    [SerializeField, Range(0f, 1f)] float gapBrightness = 0.08f;
 
     [Header("Hit shake")]
     [SerializeField] float shakeDistance = 0.03f;
@@ -59,13 +50,9 @@ public class Breakable : MonoBehaviour
     /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
     public bool CanBeHit { get; set; } = true;
 
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-
     ImpactCraters craters;
     Rigidbody[] pieces;
     Collider[] pieceColliders;
-    Vector3[] pieceRestPositions;
-    Quaternion[] pieceRestRotations;
     Vector3 restPosition;
     Coroutine shake;
 
@@ -86,7 +73,7 @@ public class Breakable : MonoBehaviour
         if (IsBroken || !CanBeHit || damage <= 0f) return;
 
         Health = Mathf.Max(0f, Health - damage);
-        ShowPieces();
+        PreparePieces();
 
         if (Health <= 0f)
         {
@@ -94,15 +81,14 @@ public class Breakable : MonoBehaviour
             return;
         }
 
-        SpreadCracks(1f - HealthFraction);
         if (craters != null) Dent(point, direction.normalized, dentRadius, dentDepth);
         if (shake != null) StopCoroutine(shake);
         shake = StartCoroutine(Shake(direction.normalized));
         Damaged?.Invoke(HealthFraction);
     }
 
-    // Swap the intact model for the fitted pieces, held in place until the object breaks.
-    void ShowPieces()
+    // Puts the fitted pieces in place, out of sight until the object breaks.
+    void PreparePieces()
     {
         if (pieces != null) return;
 
@@ -110,49 +96,16 @@ public class Breakable : MonoBehaviour
         root.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         pieces = root.GetComponentsInChildren<Rigidbody>();
         pieceColliders = new Collider[pieces.Length];
-        pieceRestPositions = new Vector3[pieces.Length];
-        pieceRestRotations = new Quaternion[pieces.Length];
         for (int i = 0; i < pieces.Length; i++)
         {
             pieces[i].isKinematic = true;
             pieceColliders[i] = pieces[i].GetComponent<Collider>();
             pieceColliders[i].enabled = false;
-            pieceRestPositions[i] = pieces[i].transform.localPosition;
-            pieceRestRotations[i] = pieces[i].transform.localRotation;
-        }
-        DarkenGaps(true);
-        intactModel.enabled = false;
-    }
-
-    // The inside faces are the ones with a material the intact model does not have.
-    void DarkenGaps(bool dark)
-    {
-        Material[] outside = intactModel.sharedMaterials;
-        var block = new MaterialPropertyBlock();
-        foreach (Rigidbody piece in pieces)
-        {
-            Renderer view = piece.GetComponent<Renderer>();
-            Material[] materials = view.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++)
-            {
-                if (Array.IndexOf(outside, materials[i]) >= 0) continue;
-                if (dark) block.SetColor(BaseColorId, materials[i].GetColor(BaseColorId) * gapBrightness);
-                view.SetPropertyBlock(dark ? block : null, i);
-            }
+            pieces[i].GetComponent<Renderer>().enabled = false;
         }
     }
 
-    void SpreadCracks(float damageFraction)
-    {
-        for (int i = 0; i < pieces.Length; i++)
-        {
-            pieces[i].transform.SetLocalPositionAndRotation(
-                pieceRestPositions[i] + UnityEngine.Random.insideUnitSphere * (maxCrackShift * damageFraction),
-                pieceRestRotations[i] * Quaternion.AngleAxis(maxCrackTwist * damageFraction, UnityEngine.Random.onUnitSphere));
-        }
-    }
-
-    // The pieces have just shifted, so fit the dents to them and not to the simpler solid shape.
+    // The pieces have the exact shape of the model, so fit the dents to them and not to the simpler solid shape.
     void Dent(Vector3 point, Vector3 direction, float radius, float depth)
     {
         solidCollider.enabled = false;
@@ -171,10 +124,11 @@ public class Breakable : MonoBehaviour
         transform.localPosition = restPosition;
         solidCollider.enabled = false;
         if (craters != null) craters.Clear();
-        DarkenGaps(false);
+        intactModel.enabled = false;
 
         foreach (Rigidbody piece in pieces)
         {
+            piece.GetComponent<Renderer>().enabled = true;
             piece.GetComponent<Collider>().enabled = true;
             piece.isKinematic = false;
             // Neighbouring pieces touch, so stop physics from bursting them apart too hard.
