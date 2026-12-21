@@ -548,6 +548,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
       insertIndex: -1
       addedObject: {fileID: 942312558548822470}
+    - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4621992646115632151}
   m_SourcePrefab: {fileID: 100100000, guid: cfc530887b392114e80b9381fe950325, type: 3}
 --- !u!4 &59626446115886247 stripped
 Transform:
@@ -741,6 +744,7 @@ MonoBehaviour:
   eyeOffset: {x: 0, y: 0.1, z: 0.1}
   sensitivity: 0.1
   maxPitch: 80
+  seatedPitch: 44
   followBlendTime: 0.15
   look:
     m_Name: Look
@@ -1099,6 +1103,60 @@ MonoBehaviour:
   holdAfterImpact: 0.08
   fadeTime: 0.55
   driftSpeed: 0.4
+--- !u!114 &4621992646115632151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6290247793126833953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcba8daabcf84fb4fbae33c151f0e2e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Meditation
+  spot: {fileID: 0}
+  radius: 2
+  menu: {fileID: 0}
+  meditate:
+    m_Name: Meditate
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 87677def-1ae4-4610-88be-6ec78ca4bf0b
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 3c90897c-5e67-4e3a-97ec-9fccf438c96a
+      m_Path: <Keyboard>/e
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Meditate
+      m_Flags: 0
+    m_Flags: 0
+    m_Priority: 0
+  leave:
+    m_Name: Leave
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: a7d4274a-f13d-41a6-b885-99304a75741a
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 0344b5ed-df70-452f-8b5b-e8d252a0f358
+      m_Path: <Keyboard>/escape
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Leave
+      m_Flags: 0
+    m_Flags: 0
+    m_Priority: 0
+  blendTime: 0.15
+  sitDownTime: 1.1333333
+  standUpTime: 1.1333333
 --- !u!4 &6385626270476161426 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7898678161081673718, guid: cfc530887b392114e80b9381fe950325, type: 3}

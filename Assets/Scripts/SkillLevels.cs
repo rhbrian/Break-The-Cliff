@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Tracks the mastery of each skill. Hitting breakable objects raises the mastery of the skill used,
-/// by the damage it dealt, until its bar is full. Skills with a full bar level up when the object breaks.
+/// by the damage it dealt, until its bar is full. Then the player can level it up by meditating.
 /// Each level brings a new color and multiplies the damage.
 /// </summary>
 public class SkillLevels : MonoBehaviour
@@ -47,7 +47,7 @@ public class SkillLevels : MonoBehaviour
     /// <summary>Mastery needed for the next level, or 0 at the highest level.</summary>
     public float MasteryNeeded(SkillType skill) => CanUpgrade(skill) ? masteryToNextLevel[LevelOf(skill) - 1] : 0f;
 
-    /// <summary>True when the bar is full and the skill will level up as soon as the object breaks.</summary>
+    /// <summary>True when the bar is full and the skill can level up.</summary>
     public bool IsReady(SkillType skill) => CanUpgrade(skill) && MasteryOf(skill) >= MasteryNeeded(skill);
 
     /// <summary>Raises mastery by the damage of a hit, up to what the next level needs.</summary>
@@ -58,15 +58,13 @@ public class SkillLevels : MonoBehaviour
         Changed?.Invoke();
     }
 
-    /// <summary>Raises every skill with a full bar by one level. Called when an object breaks.</summary>
-    public void LevelUpReadySkills()
+    /// <summary>Raises a skill with a full bar by one level.</summary>
+    public bool LevelUp(SkillType skill)
     {
-        for (int i = 0; i < levels.Length; i++)
-        {
-            if (!IsReady((SkillType)i)) continue;
-            levels[i]++;
-            mastery[i] = 0f;
-        }
+        if (!IsReady(skill)) return false;
+        levels[(int)skill]++;
+        mastery[(int)skill] = 0f;
         Changed?.Invoke();
+        return true;
     }
 }

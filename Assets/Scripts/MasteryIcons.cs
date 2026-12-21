@@ -21,7 +21,7 @@ public class MasteryIcons : MonoBehaviour
     [SerializeField] Icon[] icons;
     [Tooltip("How quickly a ring catches up. Higher is faster.")]
     [SerializeField] float speed = 9f;
-    [Tooltip("How much a full ring pulses, to show the skill levels up when the object breaks.")]
+    [Tooltip("How much a full ring pulses, to show the skill can level up.")]
     [SerializeField, Range(0f, 1f)] float readyPulse = 0.45f;
 
     void OnEnable()

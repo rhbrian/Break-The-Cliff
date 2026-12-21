@@ -169,6 +169,15 @@ public class PlayerMovement : MonoBehaviour
     // A lunge accelerates all the way into the target.
     float StepProgress(float t) => lunge ? t * t : Mathf.SmoothStep(0f, 1f, t);
 
+    /// <summary>Stands still right away.</summary>
+    public void Stop()
+    {
+        Velocity = Vector3.zero;
+        stepping = false;
+        animator.SetBool(MovingId, false);
+        animator.SetBool(SprintingId, false);
+    }
+
     /// <summary>Puts the player back where they started, facing the way they first faced.</summary>
     public void ReturnToStart()
     {

@@ -4,6 +4,7 @@ using UnityEngine;
 public class ProgressLine : MonoBehaviour
 {
     [SerializeField] StageManager stages;
+    [SerializeField] SkillHits hits;
     [Tooltip("Stretches from the left end of the line to the diamond.")]
     [SerializeField] RectTransform fill;
     [SerializeField] RectTransform diamond;
@@ -16,24 +17,35 @@ public class ProgressLine : MonoBehaviour
     float position;
     float restUntil;
 
+    // The object the player is working on: one they have started breaking, or else the one for this stage.
+    Breakable Target
+    {
+        get
+        {
+            Breakable last = hits.LastTarget;
+            return last != null && !last.IsBroken && last.HealthFraction < 1f ? last : stages.Current;
+        }
+    }
+
     void Start()
     {
-        shown = stages.Current;
+        shown = Target;
         Place(0f);
     }
 
     void Update()
     {
-        bool finished = shown != stages.Current; // it broke, and the next stage has begun
-        float target = finished ? 1f : 1f - shown.HealthFraction;
-        float next = Mathf.Lerp(position, target, 1f - Mathf.Exp(-speed * Time.deltaTime));
-        if (Mathf.Abs(target - next) < 0.002f) next = target;
+        Breakable target = Target;
+        if (shown == null || !shown.IsBroken) shown = target;
+
+        float next = Mathf.Lerp(position, 1f - shown.HealthFraction, 1f - Mathf.Exp(-speed * Time.deltaTime));
+        if (Mathf.Abs(1f - shown.HealthFraction - next) < 0.002f) next = 1f - shown.HealthFraction;
         if (next == 1f && position < 1f) restUntil = Time.time + restAtEnd;
         Place(next);
 
-        if (finished && position == 1f && Time.time >= restUntil)
+        if (shown.IsBroken && shown != target && position == 1f && Time.time >= restUntil)
         {
-            shown = stages.Current;
+            shown = target;
             Place(0f);
         }
     }

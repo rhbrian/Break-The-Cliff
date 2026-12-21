@@ -17,6 +17,8 @@ public class FirstPersonLook : MonoBehaviour
     [Tooltip("Degrees turned per unit of mouse movement.")]
     [SerializeField] float sensitivity = 0.1f;
     [SerializeField, Range(0f, 89f)] float maxPitch = 80f;
+    [Tooltip("How far down the player looks while seated (degrees).")]
+    [SerializeField] float seatedPitch = 44f;
     [Tooltip("Seconds to change between the steady camera and following the head during a skill.")]
     [SerializeField] float followBlendTime = 0.15f;
     [SerializeField] InputAction look = new InputAction("Look", InputActionType.Value, "<Mouse>/delta");
@@ -30,9 +32,35 @@ public class FirstPersonLook : MonoBehaviour
     float yaw;
     float pitch;
     int captureFrame = -1;
+    bool seated;
+    float standingPitch;
 
     /// <summary>True once the mouse is captured. The click that captures it does not count as a skill.</summary>
     public bool HasControl => Cursor.lockState == CursorLockMode.Locked && Time.frameCount > captureFrame;
+
+    /// <summary>
+    /// While the player is seated the camera follows the head, looks a little down, and the mouse is free for menus.
+    /// </summary>
+    public bool Seated
+    {
+        get => seated;
+        set
+        {
+            seated = value;
+            LookDown = value;
+            if (!value)
+            {
+                CaptureMouse();
+                return;
+            }
+            standingPitch = pitch;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+
+    /// <summary>While seated: look down at the crossed legs, or back up to where the player looked before.</summary>
+    public bool LookDown { get; set; }
 
     void Awake()
     {
@@ -60,6 +88,12 @@ public class FirstPersonLook : MonoBehaviour
 
     void Update()
     {
+        if (seated)
+        {
+            pitch = Mathf.Lerp(pitch, LookDown ? seatedPitch : standingPitch, 1f - Mathf.Exp(-4f * Time.deltaTime));
+            return;
+        }
+
         if (Cursor.lockState != CursorLockMode.Locked)
         {
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) CaptureMouse();
@@ -90,7 +124,7 @@ public class FirstPersonLook : MonoBehaviour
         // The guard stance on the first frame sets the steady eye position.
         Vector3 head = transform.InverseTransformPoint(headBone.position);
         steadyHead ??= head;
-        follow = Mathf.MoveTowards(follow, skills != null && skills.OutOfGuard ? 1f : 0f, Time.deltaTime / followBlendTime);
+        follow = Mathf.MoveTowards(follow, seated || skills != null && skills.OutOfGuard ? 1f : 0f, Time.deltaTime / followBlendTime);
         // Long steps lower the hips. Keep the upper body level so the hands stay still in view.
         spineBone.position += transform.up * ((steadyHead.Value.y - head.y) * (1f - follow));
         head = Vector3.Lerp(steadyHead.Value, head, follow);

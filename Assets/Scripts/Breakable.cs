@@ -8,6 +8,10 @@ using UnityEngine;
 public class Breakable : MonoBehaviour
 {
     [SerializeField] float maxHealth = 100f;
+    [Tooltip("Skills below this level do no damage.")]
+    [SerializeField] int requiredLevel = 1;
+    [Tooltip("Stand up again after the loose pieces are removed, to train on.")]
+    [SerializeField] bool returns;
     [Tooltip("The undamaged model. Hidden as soon as the object cracks.")]
     [SerializeField] Renderer intactModel;
     [Tooltip("Hit by strikes while the object is standing. Turned off when it breaks.")]
@@ -47,6 +51,7 @@ public class Breakable : MonoBehaviour
 
     public bool IsBroken { get; private set; }
     public float FrontDepth => frontDepth;
+    public int RequiredLevel => requiredLevel;
 
     /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
     public bool CanBeHit { get; set; } = true;
@@ -159,7 +164,29 @@ public class Breakable : MonoBehaviour
         }
 
         if (piecesLifetime > 0f) Destroy(pieces[0].transform.parent.gameObject, piecesLifetime);
+        if (returns) StartCoroutine(Return());
         Broken?.Invoke();
+    }
+
+    IEnumerator Return()
+    {
+        Bounds bounds = intactModel.bounds;
+        yield return new WaitForSeconds(piecesLifetime + 1f);
+        // Not on top of the player.
+        while (PlayerInside(bounds)) yield return new WaitForSeconds(0.5f);
+
+        pieces = null;
+        Health = maxHealth;
+        IsBroken = false;
+        intactModel.enabled = true;
+        solidCollider.enabled = true;
+    }
+
+    static bool PlayerInside(Bounds bounds)
+    {
+        foreach (Collider other in Physics.OverlapBox(bounds.center, bounds.extents + Vector3.one * 0.6f))
+            if (other is CharacterController) return true;
+        return false;
     }
 
     IEnumerator Shake(Vector3 worldDirection)
