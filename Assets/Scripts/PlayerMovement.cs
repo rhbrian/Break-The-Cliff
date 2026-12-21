@@ -15,9 +15,9 @@ public class PlayerMovement : MonoBehaviour
     static readonly int SprintingId = Animator.StringToHash("Sprinting");
     static readonly int SprintRateId = Animator.StringToHash("SprintRate");
 
-    [SerializeField] float forwardSpeed = 0.85f;
+    [SerializeField] float forwardSpeed = 1.02f;
     [Tooltip("Speed when stepping sideways or backwards (m/s).")]
-    [SerializeField] float sideSpeed = 0.75f;
+    [SerializeField] float sideSpeed = 0.9f;
     [SerializeField] float sprintSpeed = 4f;
     [Tooltip("How quickly the player starts and stops (m/s per second).")]
     [SerializeField] float acceleration = 14f;
@@ -28,8 +28,8 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Animation")]
     [Tooltip("Ground speed that matches the walk clips at normal playback speed (m/s).")]
-    [SerializeField] float forwardClipSpeed = 0.726f;
-    [SerializeField] float sideClipSpeed = 0.726f;
+    [SerializeField] float forwardClipSpeed = 1.105f;
+    [SerializeField] float sideClipSpeed = 1.105f;
     [SerializeField] float sprintClipSpeed = 3.97f;
 
     [Header("Rubble")]

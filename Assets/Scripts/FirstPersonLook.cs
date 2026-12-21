@@ -23,6 +23,8 @@ public class FirstPersonLook : MonoBehaviour
 
     PlayerSkills skills;
     Transform headBone;
+    Transform spineBone;
+    Vector3 spineRestPosition;
     Vector3? steadyHead;
     float follow;
     float yaw;
@@ -35,6 +37,8 @@ public class FirstPersonLook : MonoBehaviour
     void Awake()
     {
         headBone = GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+        spineBone = GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Spine);
+        spineRestPosition = spineBone.localPosition;
         skills = GetComponent<PlayerSkills>();
         yaw = transform.eulerAngles.y;
         // Keep the head's shadow, but never draw it in front of the camera.
@@ -80,10 +84,15 @@ public class FirstPersonLook : MonoBehaviour
     {
         if (playerCamera == null || headBone == null) return;
 
+        // The Animator does not reset this bone's position, so undo last frame's adjustment first.
+        spineBone.localPosition = spineRestPosition;
+
         // The guard stance on the first frame sets the steady eye position.
         Vector3 head = transform.InverseTransformPoint(headBone.position);
         steadyHead ??= head;
         follow = Mathf.MoveTowards(follow, skills != null && skills.IsBusy ? 1f : 0f, Time.deltaTime / followBlendTime);
+        // Long steps lower the hips. Keep the upper body level so the hands stay still in view.
+        spineBone.position += transform.up * ((steadyHead.Value.y - head.y) * (1f - follow));
         head = Vector3.Lerp(steadyHead.Value, head, follow);
 
         playerCamera.transform.SetPositionAndRotation(

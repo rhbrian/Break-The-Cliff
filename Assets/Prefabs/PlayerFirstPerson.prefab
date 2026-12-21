@@ -937,14 +937,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b052ce25cb43914bbff7e0d8ac0a91c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  forwardSpeed: 0.85
-  sideSpeed: 0.75
+  forwardSpeed: 1.02
+  sideSpeed: 0.9
   sprintSpeed: 4
   acceleration: 14
   standoff: 0.7
   maxDistance: 30
-  forwardClipSpeed: 0.726
-  sideClipSpeed: 0.726
+  forwardClipSpeed: 1.105
+  sideClipSpeed: 1.105
   sprintClipSpeed: 3.97
   maxPushMass: 150
   move:
