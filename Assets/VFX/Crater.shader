@@ -35,6 +35,7 @@ Shader "BreakTheCliff/Crater"
                 float4 _Outward;
                 float _Bias, _StencilRef, _StencilComp, _StencilPass, _ZTest, _ColorMask;
             CBUFFER_END
+            float _ToonLight;   // 1 in scenes that use the anime look, see ToonStyle.cs
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; half4 color : COLOR; };
 
@@ -58,7 +59,9 @@ Shader "BreakTheCliff/Crater"
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS + _Outward.xyz * 0.12));
                 float3 n = SafeNormalize(i.normalWS);
                 half3 lit = light.color * (saturate(dot(n, light.direction)) * light.shadowAttenuation) + SampleSH(n);
-                return half4(MixFog(i.color.rgb * lit, i.fog), 1);
+                half band = smoothstep(0.01, 0.09, dot(n, light.direction)) * smoothstep(0.35, 0.65, light.shadowAttenuation);
+                half3 toon = lerp(half3(0.62, 0.60, 0.80) * (0.55 + 0.45 * SampleSH(n)), light.color, band);
+                return half4(MixFog(i.color.rgb * lerp(lit, toon, _ToonLight), i.fog), 1);
             }
             ENDHLSL
         }
