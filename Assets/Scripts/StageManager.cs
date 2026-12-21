@@ -1,58 +1,97 @@
+using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
-/// <summary>Runs the game loop: break the object, face the next one, and finish at the last one.</summary>
+/// <summary>
+/// Runs the game loop: break the objects in order, each in its own place on the map, and finish at the last one.
+/// Objects that share a place with an earlier one start inactive and appear, behind a fade, when it is their turn.
+/// </summary>
 public class StageManager : MonoBehaviour
 {
+    [Serializable]
+    public struct StageInfo
+    {
+        [Tooltip("The object to break, placed in the scene.")]
+        public Breakable target;
+        [Tooltip("Shown on screen during this stage.")]
+        public string objective;
+    }
+
     [Tooltip("Objects to break, in order. Breaking the last one ends the game.")]
-    [SerializeField] Breakable[] stages;
-    [Tooltip("The first stage's object, already placed in the scene. Later ones line up with its front face.")]
-    [SerializeField] Breakable current;
+    [SerializeField] StageInfo[] stages;
     [SerializeField] SkillLevels player;
     [SerializeField] EndScreen endScreen;
-    [Tooltip("Seconds to watch the pieces fall before moving to the next object.")]
+    [SerializeField] Text objectiveLabel;
+    [Tooltip("Seconds to watch the pieces fall before an object appears in the same place.")]
     [SerializeField] float nextStageDelay = 2.5f;
     [Tooltip("Black image covering the screen while the next object is put in place.")]
-    [SerializeField] UnityEngine.UI.Graphic fade;
+    [SerializeField] Graphic fade;
     [SerializeField] float fadeTime = 0.3f;
     [Tooltip("Seconds to watch the last object fall before the end screen appears.")]
     [SerializeField] float endDelay = 4f;
 
     FirstPersonLook view;
     PlayerMovement movement;
-    Vector3 frontPosition;
-    Quaternion spawnRotation;
 
     /// <summary>Current stage, starting at 1.</summary>
     public int Stage { get; private set; } = 1;
+
+    /// <summary>The object to break now.</summary>
+    public Breakable Current => stages[Stage - 1].target;
 
     void Awake()
     {
         view = player.GetComponent<FirstPersonLook>();
         movement = player.GetComponent<PlayerMovement>();
-        spawnRotation = current.transform.rotation;
-        frontPosition = current.transform.position - spawnRotation * Vector3.forward * current.FrontDepth;
-        current.Broken += OnBroken;
+        foreach (StageInfo stage in stages) stage.target.CanBeHit = false;
+        BeginStage();
+    }
+
+    void BeginStage()
+    {
+        Current.CanBeHit = true;
+        Current.Broken += OnBroken;
+        objectiveLabel.text = stages[Stage - 1].objective;
     }
 
     void OnBroken()
     {
+        Current.Broken -= OnBroken;
         player.LevelUpReadySkills();
-        StartCoroutine(Stage >= stages.Length ? EndGame() : GoToNextStage());
+        if (Stage >= stages.Length)
+        {
+            StartCoroutine(EndGame());
+        }
+        else if (stages[Stage].target.gameObject.activeSelf)
+        {
+            Stage++;
+            BeginStage();
+        }
+        else
+        {
+            StartCoroutine(RevealNext());
+        }
     }
 
     IEnumerator EndGame()
     {
+        objectiveLabel.text = "";
         yield return new WaitForSeconds(endDelay);
         view.enabled = false;
         endScreen.Open();
     }
 
-    IEnumerator GoToNextStage()
+    // The next object takes the place of the broken one.
+    IEnumerator RevealNext()
     {
         yield return new WaitForSeconds(nextStageDelay);
         yield return Fade(1f);
-        NextStage();
+        Destroy(Current.gameObject);
+        Stage++;
+        Current.gameObject.SetActive(true);
+        BeginStage();
+        movement.ReturnToStart(); // the player may be standing where the new object appears
         yield return Fade(0f);
     }
 
@@ -67,16 +106,5 @@ public class StageManager : MonoBehaviour
             yield return null;
         }
         fade.enabled = target > 0f;
-    }
-
-    void NextStage()
-    {
-        current.Broken -= OnBroken;
-        Destroy(current.gameObject);
-        Stage++;
-        Breakable next = stages[Stage - 1];
-        current = Instantiate(next, frontPosition + spawnRotation * Vector3.forward * next.FrontDepth, spawnRotation);
-        movement.ReturnToStart(); // the player may have walked past where the new object appears
-        current.Broken += OnBroken;
     }
 }

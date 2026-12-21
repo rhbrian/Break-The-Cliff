@@ -954,7 +954,7 @@ MonoBehaviour:
   sprintSpeed: 4
   acceleration: 14
   standoff: 1.28
-  maxDistance: 30
+  maxDistance: 80
   forwardClipSpeed: 1.105
   sideClipSpeed: 1.105
   sprintClipSpeed: 3.97

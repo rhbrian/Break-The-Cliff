@@ -45,6 +45,9 @@ public class Breakable : MonoBehaviour
     public bool IsBroken { get; private set; }
     public float FrontDepth => frontDepth;
 
+    /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
+    public bool CanBeHit { get; set; } = true;
+
     Rigidbody[] pieces;
     Vector3[] pieceRestPositions;
     Quaternion[] pieceRestRotations;
@@ -62,7 +65,7 @@ public class Breakable : MonoBehaviour
     /// <param name="pushSpeed">Speed given to the nearest pieces if this hit breaks the object (m/s).</param>
     public void TakeHit(float damage, Vector3 point, Vector3 direction, float pushSpeed)
     {
-        if (IsBroken || damage <= 0f) return;
+        if (IsBroken || !CanBeHit || damage <= 0f) return;
 
         Health = Mathf.Max(0f, Health - damage);
         ShowPieces();

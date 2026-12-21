@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Plaster
+    second: {fileID: 2100000, guid: 8ae412a48b415ba4eb4ad1c23691d13f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Rock
     second: {fileID: 2100000, guid: 18a7cbe6fd84da94683a20bca029c63f, type: 2}
   - first:
@@ -24,10 +29,15 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Stone_Dark
     second: {fileID: 2100000, guid: 4b580268f1a2be94fb46340225eaca8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Stone_Inner
+    second: {fileID: 2100000, guid: 66283b8888d37654bb8c9db90f00e54b, type: 2}
   materials:
     materialImportMode: 2
-    materialName: 0
-    materialSearch: 1
+    materialName: 1
+    materialSearch: 2
     materialLocation: 1
     searchTexturesGlobally: 0
   animations:
