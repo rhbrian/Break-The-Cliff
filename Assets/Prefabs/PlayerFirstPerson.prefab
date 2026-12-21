@@ -738,6 +738,7 @@ MonoBehaviour:
   eyeOffset: {x: 0, y: 0.1, z: 0.1}
   sensitivity: 0.1
   maxPitch: 80
+  followBlendTime: 0.15
   look:
     m_Name: Look
     m_Type: 0
@@ -936,13 +937,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b052ce25cb43914bbff7e0d8ac0a91c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  forwardSpeed: 2.6
-  sideSpeed: 1.9
+  forwardSpeed: 0.85
+  sideSpeed: 0.75
+  sprintSpeed: 4
   acceleration: 14
   standoff: 0.7
   maxDistance: 30
-  forwardClipSpeed: 2.2
-  sideClipSpeed: 1.6
+  forwardClipSpeed: 0.726
+  sideClipSpeed: 0.726
+  sprintClipSpeed: 3.97
   maxPushMass: 150
   move:
     m_Name: Move
@@ -1032,6 +1035,24 @@ MonoBehaviour:
       m_Groups: 
       m_Action: Move
       m_Flags: 8
+    m_Flags: 0
+    m_Priority: 0
+  sprint:
+    m_Name: Sprint
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 9f5ab065-37fd-41c9-b333-752ba7576a4f
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 1012a25f-79b0-4399-8844-7496f6645d11
+      m_Path: <Keyboard>/shift
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Sprint
+      m_Flags: 0
     m_Flags: 0
     m_Priority: 0
 --- !u!4 &6385626270476161426 stripped

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Walks the player with WASD or the arrow keys, relative to where they are looking.
+/// Walks the player with WASD or the arrow keys, relative to where they are looking. Hold Shift to sprint forward.
 /// The player plants their feet while using a skill.
 /// </summary>
 [RequireComponent(typeof(CharacterController), typeof(PlayerSkills), typeof(FirstPersonLook))]
@@ -12,10 +12,13 @@ public class PlayerMovement : MonoBehaviour
     static readonly int MoveXId = Animator.StringToHash("MoveX");
     static readonly int MoveYId = Animator.StringToHash("MoveY");
     static readonly int WalkRateId = Animator.StringToHash("WalkRate");
+    static readonly int SprintingId = Animator.StringToHash("Sprinting");
+    static readonly int SprintRateId = Animator.StringToHash("SprintRate");
 
-    [SerializeField] float forwardSpeed = 2.6f;
+    [SerializeField] float forwardSpeed = 0.85f;
     [Tooltip("Speed when stepping sideways or backwards (m/s).")]
-    [SerializeField] float sideSpeed = 1.9f;
+    [SerializeField] float sideSpeed = 0.75f;
+    [SerializeField] float sprintSpeed = 4f;
     [Tooltip("How quickly the player starts and stops (m/s per second).")]
     [SerializeField] float acceleration = 14f;
     [Tooltip("Closest distance to an unbroken object, so the fists do not poke through it (meters).")]
@@ -25,14 +28,16 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Animation")]
     [Tooltip("Ground speed that matches the walk clips at normal playback speed (m/s).")]
-    [SerializeField] float forwardClipSpeed = 2.2f;
-    [SerializeField] float sideClipSpeed = 1.6f;
+    [SerializeField] float forwardClipSpeed = 0.726f;
+    [SerializeField] float sideClipSpeed = 0.726f;
+    [SerializeField] float sprintClipSpeed = 3.97f;
 
     [Header("Rubble")]
     [Tooltip("Loose pieces up to this mass are pushed aside when walked into (kg).")]
     [SerializeField] float maxPushMass = 150f;
 
     [SerializeField] InputAction move = new InputAction("Move", InputActionType.Value);
+    [SerializeField] InputAction sprint = new InputAction("Sprint", InputActionType.Button, "<Keyboard>/shift");
 
     /// <summary>Current walking velocity in world space (m/s).</summary>
     public Vector3 Velocity { get; private set; }
@@ -66,18 +71,27 @@ public class PlayerMovement : MonoBehaviour
         startYaw = transform.eulerAngles.y;
     }
 
-    void OnEnable() => move.Enable();
-    void OnDisable() => move.Disable();
+    void OnEnable()
+    {
+        move.Enable();
+        sprint.Enable();
+    }
 
-    void Update() => Move(view.HasControl ? move.ReadValue<Vector2>() : Vector2.zero, Time.deltaTime);
+    void OnDisable()
+    {
+        move.Disable();
+        sprint.Disable();
+    }
+
+    void Update() => Move(view.HasControl ? move.ReadValue<Vector2>() : Vector2.zero, view.HasControl && sprint.IsPressed(), Time.deltaTime);
 
     /// <summary>Moves one frame. Input is right (x) and forward (y), from -1 to 1.</summary>
-    public void Move(Vector2 input, float deltaTime)
+    public void Move(Vector2 input, bool wantsSprint, float deltaTime)
     {
         if (deltaTime <= 0f) return;
         input = skills.IsBusy ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
 
-        var target = new Vector3(input.x * sideSpeed, 0f, input.y * (input.y > 0f ? forwardSpeed : sideSpeed));
+        var target = new Vector3(input.x * sideSpeed, 0f, input.y * (input.y <= 0f ? sideSpeed : wantsSprint ? sprintSpeed : forwardSpeed));
         Velocity = Vector3.MoveTowards(Velocity, transform.rotation * target, acceleration * deltaTime);
         Velocity = KeepClear(Velocity);
 
@@ -93,7 +107,7 @@ public class PlayerMovement : MonoBehaviour
         // Animate the distance really covered, so the legs stop when the player is blocked.
         Vector3 covered = (transform.position - before) / deltaTime;
         covered.y = 0f;
-        Animate(Quaternion.Inverse(transform.rotation) * Vector3.ClampMagnitude(covered, forwardSpeed));
+        Animate(Quaternion.Inverse(transform.rotation) * Vector3.ClampMagnitude(covered, sprintSpeed));
     }
 
     /// <summary>Puts the player back where they started, facing the way they first faced.</summary>
@@ -137,9 +151,12 @@ public class PlayerMovement : MonoBehaviour
     void Animate(Vector3 localVelocity)
     {
         float speed = localVelocity.magnitude;
-        bool moving = speed > 0.2f;
+        bool moving = speed > 0.15f;
         animator.SetBool(MovingId, moving);
+        // Halfway between walking and sprinting, change from the combat step to the run.
+        animator.SetBool(SprintingId, localVelocity.z > (forwardSpeed + sprintSpeed) * 0.5f);
         if (!moving) return;
+        animator.SetFloat(SprintRateId, speed / sprintClipSpeed);
 
         Vector3 direction = localVelocity / speed;
         animator.SetFloat(MoveXId, direction.x, 0.08f, Time.deltaTime);

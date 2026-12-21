@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// First-person view: the mouse turns the body left/right and tilts the camera up/down.
-/// The camera follows the animated head bone, and the head mesh is hidden from view.
+/// The camera stays steady while standing and walking, and follows the head during skills.
+/// The head mesh is hidden from view.
 /// </summary>
 [RequireComponent(typeof(Animator))]
 public class FirstPersonLook : MonoBehaviour
@@ -16,9 +17,14 @@ public class FirstPersonLook : MonoBehaviour
     [Tooltip("Degrees turned per unit of mouse movement.")]
     [SerializeField] float sensitivity = 0.1f;
     [SerializeField, Range(0f, 89f)] float maxPitch = 80f;
+    [Tooltip("Seconds to change between the steady camera and following the head during a skill.")]
+    [SerializeField] float followBlendTime = 0.15f;
     [SerializeField] InputAction look = new InputAction("Look", InputActionType.Value, "<Mouse>/delta");
 
+    PlayerSkills skills;
     Transform headBone;
+    Vector3? steadyHead;
+    float follow;
     float yaw;
     float pitch;
     int captureFrame = -1;
@@ -29,6 +35,7 @@ public class FirstPersonLook : MonoBehaviour
     void Awake()
     {
         headBone = GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+        skills = GetComponent<PlayerSkills>();
         yaw = transform.eulerAngles.y;
         // Keep the head's shadow, but never draw it in front of the camera.
         if (headRenderer != null) headRenderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
@@ -72,8 +79,15 @@ public class FirstPersonLook : MonoBehaviour
     void LateUpdate()
     {
         if (playerCamera == null || headBone == null) return;
+
+        // The guard stance on the first frame sets the steady eye position.
+        Vector3 head = transform.InverseTransformPoint(headBone.position);
+        steadyHead ??= head;
+        follow = Mathf.MoveTowards(follow, skills != null && skills.IsBusy ? 1f : 0f, Time.deltaTime / followBlendTime);
+        head = Vector3.Lerp(steadyHead.Value, head, follow);
+
         playerCamera.transform.SetPositionAndRotation(
-            headBone.position + transform.rotation * eyeOffset,
+            transform.TransformPoint(head + eyeOffset),
             transform.rotation * Quaternion.Euler(pitch, 0f, 0f));
     }
 
