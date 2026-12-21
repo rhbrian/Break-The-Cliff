@@ -59,6 +59,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f5760a156b1cda5419da0cdacb09fb83, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6903182893438339978}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f5760a156b1cda5419da0cdacb09fb83, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2976401214940964778}
   m_SourcePrefab: {fileID: 100100000, guid: f5760a156b1cda5419da0cdacb09fb83, type: 3}
 --- !u!1 &516518027446524808 stripped
 GameObject:
@@ -86,3 +89,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.9, y: 1.8, z: 0.08}
   m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &2976401214940964778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 516518027446524808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feccda3d00c49846859ed2a04dc36e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Breakable
+  maxHealth: 100
+  intactModel: {fileID: 2029986644238973533}
+  solidCollider: {fileID: 6903182893438339978}
+  piecesPrefab: {fileID: 1543166796974585536, guid: 76a98929fdce6df4798d6027f7484366, type: 3}
+  maxCrackShift: 0.012
+  maxCrackTwist: 2.5
+  shakeDistance: 0.03
+  shakeTime: 0.2
+  pushRadius: 0.7
+  piecesLifetime: 10
+--- !u!23 &2029986644238973533 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: f5760a156b1cda5419da0cdacb09fb83, type: 3}
+  m_PrefabInstance: {fileID: 858608325959624409}
+  m_PrefabAsset: {fileID: 0}

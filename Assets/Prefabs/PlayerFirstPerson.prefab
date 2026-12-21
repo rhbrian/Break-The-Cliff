@@ -222,6 +222,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7297861276878325865}
+    - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 835826810404400545}
   m_SourcePrefab: {fileID: 100100000, guid: cfc530887b392114e80b9381fe950325, type: 3}
 --- !u!137 &575324842742985615 stripped
 SkinnedMeshRenderer:
@@ -335,6 +338,36 @@ MonoBehaviour:
     m_Flags: 0
     m_Priority: 0
   blendTime: 0.05
+--- !u!114 &835826810404400545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6290247793126833953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 621fe1c749589264991bf75212ea0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillHits
+  punch:
+    damage: 34
+    reach: 1
+    height: 1.48
+    radius: 0.08
+    pushSpeed: 5
+  kick:
+    damage: 40
+    reach: 1.1
+    height: 1.25
+    radius: 0.12
+    pushSpeed: 7
+  palm:
+    damage: 50
+    reach: 1.1
+    height: 1.45
+    radius: 0.2
+    pushSpeed: 8
 --- !u!4 &6629478588879087003 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7566983144318489599, guid: cfc530887b392114e80b9381fe950325, type: 3}
