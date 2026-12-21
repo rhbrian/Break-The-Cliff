@@ -1,0 +1,4 @@
+Textures and sky from Poly Haven (polyhaven.com), CC0 license, 1K/2K versions:
+rough_wood, grey_plaster_02, worn_mossy_plasterwall, dark_rock_02, mossy_rock,
+leaves_forest_ground, pine_bark, forest_leaves_02 (moss_diff), kloofendal_overcast_puresky (sky_overcast).
+card_*.png were drawn by a script for this project.

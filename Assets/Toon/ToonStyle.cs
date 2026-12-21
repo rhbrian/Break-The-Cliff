@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Style test: turns the anime look on in the scene it is placed in. Pieces that breakables create while
-/// playing still arrive with the normal materials, so those are swapped for the toon versions here.
+/// Style test: applies another set of materials (anime or weathered) in the scene it is placed in. Pieces that breakables create while
+/// playing still arrive with the normal materials, so those are swapped for that style's versions here.
 /// </summary>
 [ExecuteAlways, DefaultExecutionOrder(1000)]
 public class ToonStyle : MonoBehaviour
@@ -13,7 +13,10 @@ public class ToonStyle : MonoBehaviour
     public Material[] normal = { };
     public Material[] toon = { };
 
-    void OnEnable() => Shader.SetGlobalFloat(ToonLight, 1f);
+    [Tooltip("Light crater damage in anime bands. Off for realistic styles.")]
+    public bool bandedCraters = true;
+
+    void OnEnable() => Shader.SetGlobalFloat(ToonLight, bandedCraters ? 1f : 0f);
     void OnDisable() => Shader.SetGlobalFloat(ToonLight, 0f);
 
     Breakable[] breakables = { };
