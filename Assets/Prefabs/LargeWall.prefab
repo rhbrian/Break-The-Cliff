@@ -62,6 +62,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b016b4db6fbc86b48a57fe2dd83c8b18, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8252187339889730128}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b016b4db6fbc86b48a57fe2dd83c8b18, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2659532828971461348}
   m_SourcePrefab: {fileID: 100100000, guid: b016b4db6fbc86b48a57fe2dd83c8b18, type: 3}
 --- !u!1 &3174201322188030987 stripped
 GameObject:
@@ -113,6 +116,24 @@ MonoBehaviour:
   pushRadius: 2.2
   minPush: 0.6
   piecesLifetime: 5
+--- !u!114 &2659532828971461348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3174201322188030987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab674efa363729f4998a9db0dbb0b68b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactCraters
+  material: {fileID: 2100000, guid: 3d1ade6231dc0d24492004640fb6d826, type: 2}
+  insideColor: {r: 0.6784314, g: 0.6862745, b: 0.7019608, a: 1}
+  splinters: 0
+  maxRadius: 0.45
+  maxDepth: 0.13
+  growth: 1.1
 --- !u!23 &3967103068347590110 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: b016b4db6fbc86b48a57fe2dd83c8b18, type: 3}

@@ -849,6 +849,8 @@ MonoBehaviour:
     height: 1.42
     radius: 0.08
     pushSpeed: 5
+    dentRadius: 0.075
+    dentDepth: 0.04
   kick:
     damage: 40
     reach: 1.5
@@ -858,6 +860,8 @@ MonoBehaviour:
     height: 1.23
     radius: 0.12
     pushSpeed: 7
+    dentRadius: 0.12
+    dentDepth: 0.055
   palm:
     damage: 50
     reach: 1.65
@@ -867,6 +871,9 @@ MonoBehaviour:
     height: 1.35
     radius: 0.2
     pushSpeed: 8
+    dentRadius: 0.19
+    dentDepth: 0.035
+  dentPerLevel: 0.18
   hitStop: 0.05
   hitStopPerLevel: 0.01
 --- !u!114 &2015854933136135361

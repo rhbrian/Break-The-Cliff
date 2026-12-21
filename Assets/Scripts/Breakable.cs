@@ -42,13 +42,18 @@ public class Breakable : MonoBehaviour
     public event Action Broken;
 
     public float Health { get; private set; }
+    /// <summary>Health left, from 0 to 1.</summary>
+    public float HealthFraction => Health / maxHealth;
+
     public bool IsBroken { get; private set; }
     public float FrontDepth => frontDepth;
 
     /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
     public bool CanBeHit { get; set; } = true;
 
+    ImpactCraters craters;
     Rigidbody[] pieces;
+    Collider[] pieceColliders;
     Vector3[] pieceRestPositions;
     Quaternion[] pieceRestRotations;
     Vector3 restPosition;
@@ -57,13 +62,16 @@ public class Breakable : MonoBehaviour
     void Awake()
     {
         Health = maxHealth;
+        craters = GetComponent<ImpactCraters>();
         restPosition = transform.localPosition;
     }
 
     /// <param name="point">World position of the hit.</param>
     /// <param name="direction">World direction of the strike.</param>
     /// <param name="pushSpeed">Speed given to the nearest pieces if this hit breaks the object (m/s).</param>
-    public void TakeHit(float damage, Vector3 point, Vector3 direction, float pushSpeed)
+    /// <param name="dentRadius">Size of the dent the hit leaves (meters).</param>
+    /// <param name="dentDepth">Depth of that dent (meters).</param>
+    public void TakeHit(float damage, Vector3 point, Vector3 direction, float pushSpeed, float dentRadius, float dentDepth)
     {
         if (IsBroken || !CanBeHit || damage <= 0f) return;
 
@@ -76,10 +84,11 @@ public class Breakable : MonoBehaviour
             return;
         }
 
-        SpreadCracks(1f - Health / maxHealth);
+        SpreadCracks(1f - HealthFraction);
+        if (craters != null) Dent(point, direction.normalized, dentRadius, dentDepth);
         if (shake != null) StopCoroutine(shake);
         shake = StartCoroutine(Shake(direction.normalized));
-        Damaged?.Invoke(Health / maxHealth);
+        Damaged?.Invoke(HealthFraction);
     }
 
     // Swap the intact model for the fitted pieces, held in place until the object breaks.
@@ -90,12 +99,14 @@ public class Breakable : MonoBehaviour
         GameObject root = Instantiate(piecesPrefab, transform);
         root.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         pieces = root.GetComponentsInChildren<Rigidbody>();
+        pieceColliders = new Collider[pieces.Length];
         pieceRestPositions = new Vector3[pieces.Length];
         pieceRestRotations = new Quaternion[pieces.Length];
         for (int i = 0; i < pieces.Length; i++)
         {
             pieces[i].isKinematic = true;
-            pieces[i].GetComponent<Collider>().enabled = false;
+            pieceColliders[i] = pieces[i].GetComponent<Collider>();
+            pieceColliders[i].enabled = false;
             pieceRestPositions[i] = pieces[i].transform.localPosition;
             pieceRestRotations[i] = pieces[i].transform.localRotation;
         }
@@ -112,12 +123,25 @@ public class Breakable : MonoBehaviour
         }
     }
 
+    // The pieces have just shifted, so fit the dents to them and not to the simpler solid shape.
+    void Dent(Vector3 point, Vector3 direction, float radius, float depth)
+    {
+        solidCollider.enabled = false;
+        foreach (Collider piece in pieceColliders) piece.enabled = true;
+        Physics.SyncTransforms();
+        craters.Add(point, direction, radius, depth);
+        craters.Rebuild();
+        foreach (Collider piece in pieceColliders) piece.enabled = false;
+        solidCollider.enabled = true;
+    }
+
     void Break(Vector3 point, Vector3 direction, float pushSpeed)
     {
         IsBroken = true;
         if (shake != null) StopCoroutine(shake);
         transform.localPosition = restPosition;
         solidCollider.enabled = false;
+        if (craters != null) craters.Clear();
 
         foreach (Rigidbody piece in pieces)
         {
