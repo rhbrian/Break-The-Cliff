@@ -21,8 +21,8 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] float sprintSpeed = 4f;
     [Tooltip("How quickly the player starts and stops (m/s per second).")]
     [SerializeField] float acceleration = 14f;
-    [Tooltip("Closest distance to an unbroken object, so the fists do not poke through it (meters).")]
-    [SerializeField] float standoff = 0.7f;
+    [Tooltip("Closest distance to an unbroken object, leaving room to step into a strike (meters).")]
+    [SerializeField] float standoff = 1.08f;
     [Tooltip("How far the player can walk from where they started (meters).")]
     [SerializeField] float maxDistance = 30f;
 
@@ -49,6 +49,18 @@ public class PlayerMovement : MonoBehaviour
     Vector3 startPosition;
     float startYaw;
     float fallSpeed;
+    Vector3 stepOffset;
+    Vector3 stepTravelled;
+    bool lunge;
+    float stepStart;
+    float stepArrive;
+    float stepLeave;
+    float stepHome;
+    float stepTime;
+    float stepFrom;
+    float stepBlend;
+    float stepProgress;
+    bool stepping;
 
     void Reset()
     {
@@ -103,12 +115,56 @@ public class PlayerMovement : MonoBehaviour
         fallSpeed = body.isGrounded ? -2f : fallSpeed + Physics.gravity.y * deltaTime;
         Vector3 before = transform.position;
         body.Move((Velocity + Vector3.up * fallSpeed) * deltaTime);
+        Vector3 covered = (transform.position - before) / deltaTime;
+        TakeStep(deltaTime);
 
         // Animate the distance really covered, so the legs stop when the player is blocked.
-        Vector3 covered = (transform.position - before) / deltaTime;
         covered.y = 0f;
         Animate(Quaternion.Inverse(transform.rotation) * Vector3.ClampMagnitude(covered, sprintSpeed));
     }
+
+    /// <summary>
+    /// Steps by an offset to line up a strike, then steps back. The timing matches the footwork in the skill clips:
+    /// the step ends shortly before the impact, or exactly on it for a lunge, and the return starts shortly after.
+    /// </summary>
+    /// <param name="startTime">Where in the clip the skill starts.</param>
+    /// <param name="blendTime">How long the clip takes to blend in; the part of the step before startTime is caught up in that time.</param>
+    public void StepIn(Vector3 offset, float impactTime, float clipLength, bool landWithStrike, float startTime, float blendTime)
+    {
+        // A strike that cuts off the end of another one also takes over what is left of its way back.
+        stepTravelled = stepping ? stepTravelled * stepProgress : Vector3.zero;
+        float recovery = clipLength - impactTime;
+        stepOffset = offset;
+        lunge = landWithStrike;
+        stepStart = lunge ? impactTime * 0.4f : 0f;
+        stepArrive = lunge ? impactTime : impactTime * 0.75f;
+        stepLeave = impactTime + recovery * 0.3f;
+        stepHome = impactTime + recovery * 0.9f;
+        stepTime = stepFrom = startTime;
+        stepBlend = Mathf.Max(blendTime, 0.01f);
+        stepProgress = 0f;
+        stepping = true;
+    }
+
+    void TakeStep(float deltaTime)
+    {
+        if (!stepping) return;
+        stepTime += deltaTime * animator.speed; // pauses with the strike on contact
+        bool returning = stepTime >= stepLeave;
+        float progress = returning
+            ? 1f - Mathf.SmoothStep(0f, 1f, (stepTime - stepLeave) / (stepHome - stepLeave))
+            : StepProgress(Mathf.Clamp01((stepTime - stepStart) / (stepArrive - stepStart))) * Mathf.Clamp01((stepTime - stepFrom) / stepBlend);
+
+        Vector3 before = transform.position;
+        // Go back only as far as the player really came, in case something blocked the step.
+        body.Move((returning ? stepTravelled : stepOffset) * (progress - stepProgress));
+        stepProgress = progress;
+        if (!returning) stepTravelled += Vector3.ProjectOnPlane(transform.position - before, Vector3.up);
+        else if (progress <= 0f) stepping = false;
+    }
+
+    // A lunge accelerates all the way into the target.
+    float StepProgress(float t) => lunge ? t * t : Mathf.SmoothStep(0f, 1f, t);
 
     /// <summary>Puts the player back where they started, facing the way they first faced.</summary>
     public void ReturnToStart()
@@ -117,6 +173,7 @@ public class PlayerMovement : MonoBehaviour
         transform.position = startPosition;
         body.enabled = true;
         Velocity = Vector3.zero;
+        stepping = false;
         fallSpeed = 0f;
         view.Face(startYaw);
     }
