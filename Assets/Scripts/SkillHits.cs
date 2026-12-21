@@ -20,9 +20,6 @@ public class SkillHits : MonoBehaviour
         public float step;
         [Tooltip("Keep speeding up until the strike lands, instead of finishing the step just before it.")]
         public bool lunge;
-        [Tooltip("The same two distances for a punch that steps in with the landing foot of a kick (meters).")]
-        public float contactDistanceFromKick;
-        public float stepFromKick;
         [Tooltip("Height of the strike above the ground (meters).")]
         public float height = 1.4f;
         [Tooltip("Thickness of the strike (meters).")]
@@ -31,9 +28,9 @@ public class SkillHits : MonoBehaviour
         public float pushSpeed = 4f;
     }
 
-    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1.45f, contactDistance = 0.75f, step = 0.32f, contactDistanceFromKick = 0.87f, stepFromKick = 0.2f, height = 1.5f, radius = 0.08f, pushSpeed = 5f };
-    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.25f, contactDistance = 1.06f, height = 1.23f, radius = 0.12f, pushSpeed = 7f };
-    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.45f, contactDistance = 0.85f, step = 0.216f, lunge = true, height = 1.44f, radius = 0.2f, pushSpeed = 8f };
+    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1.65f, contactDistance = 0.75f, step = 0.523f, height = 1.42f, radius = 0.08f, pushSpeed = 5f };
+    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.5f, contactDistance = 1.265f, height = 1.23f, radius = 0.12f, pushSpeed = 7f };
+    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.65f, contactDistance = 0.85f, step = 0.416f, lunge = true, height = 1.35f, radius = 0.2f, pushSpeed = 8f };
 
     [Header("Hit stop")]
     [Tooltip("Seconds the strike freezes on contact at level 1, and how much each level adds.")]
@@ -66,10 +63,9 @@ public class SkillHits : MonoBehaviour
     void LineUp(SkillType skill)
     {
         Strike strike = Get(skill);
-        float step = skills.FromKick ? strike.stepFromKick : strike.step;
-        float contact = skills.FromKick ? strike.contactDistanceFromKick : strike.contactDistance;
+        float step = strike.step;
         if (FindTarget(strike, out RaycastHit hit) != null)
-            step = Vector3.Dot(hit.point - transform.position, transform.forward) - contact;
+            step = Vector3.Dot(hit.point - transform.position, transform.forward) - strike.contactDistance;
         movement.StepIn(transform.forward * step, skills.TimeToImpact, skills.SkillLength, strike.lunge,
             skills.StartOffset, skills.BlendTime);
     }

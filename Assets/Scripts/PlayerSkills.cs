@@ -53,9 +53,6 @@ public class PlayerSkills : MonoBehaviour
     /// <summary>Seconds of the current skill's clip that were skipped, to join it to the kick before it.</summary>
     public float StartOffset { get; private set; }
 
-    /// <summary>True for a punch that steps in with the landing foot of a kick.</summary>
-    public bool FromKick { get; private set; }
-
     public float BlendTime => blendTime;
 
     /// <summary>Length of the current skill in seconds.</summary>
@@ -171,7 +168,6 @@ public class PlayerSkills : MonoBehaviour
         Side lastKick = kickedWith, lastPunch = punchedWith;
         kickedWith = punchedWith = Side.None;
         StartOffset = 0f;
-        FromKick = false;
 
         if (skill == SkillType.Kick)
         {
@@ -188,7 +184,6 @@ public class PlayerSkills : MonoBehaviour
         }
 
         // The kicking foot becomes the front foot, so the fist on the other side strikes.
-        FromKick = true;
         punchedWith = lastKick == Side.Right ? Side.Left : Side.Right;
         float kickLeft = (busyUntil - Time.time) * animator.speed;
         float elapsed = PunchFromKickTime - kickLeft;

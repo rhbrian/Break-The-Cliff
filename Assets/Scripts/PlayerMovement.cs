@@ -22,7 +22,7 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("How quickly the player starts and stops (m/s per second).")]
     [SerializeField] float acceleration = 14f;
     [Tooltip("Closest distance to an unbroken object, leaving room to step into a strike (meters).")]
-    [SerializeField] float standoff = 1.08f;
+    [SerializeField] float standoff = 1.28f;
     [Tooltip("How far the player can walk from where they started (meters).")]
     [SerializeField] float maxDistance = 30f;
 
