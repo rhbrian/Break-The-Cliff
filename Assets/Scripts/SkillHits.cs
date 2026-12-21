@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// When a skill lands, damages the breakable object in front of the player.
+/// When a skill lands, damages the breakable object in front of the player and raises that skill's mastery.
 /// </summary>
 [RequireComponent(typeof(PlayerSkills), typeof(SkillLevels))]
 public class SkillHits : MonoBehaviour
@@ -10,7 +10,7 @@ public class SkillHits : MonoBehaviour
     [Serializable]
     public class Strike
     {
-        public float damage = 34f;
+        public float damage = 30f;
         [Tooltip("How far in front of the player the strike reaches (meters).")]
         public float reach = 1f;
         [Tooltip("Height of the strike above the ground (meters).")]
@@ -21,7 +21,7 @@ public class SkillHits : MonoBehaviour
         public float pushSpeed = 4f;
     }
 
-    [SerializeField] Strike punch = new Strike { damage = 34f, reach = 1f, height = 1.48f, radius = 0.08f, pushSpeed = 5f };
+    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1f, height = 1.48f, radius = 0.08f, pushSpeed = 5f };
     [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.1f, height = 1.25f, radius = 0.12f, pushSpeed = 7f };
     [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.1f, height = 1.45f, radius = 0.2f, pushSpeed = 8f };
 
@@ -45,7 +45,11 @@ public class SkillHits : MonoBehaviour
                 strike.reach - strike.radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
 
         Breakable target = hit.collider.GetComponentInParent<Breakable>();
-        if (target != null) target.TakeHit(strike.damage * levels.DamageMultiplier(skill), hit.point, transform.forward, strike.pushSpeed);
+        if (target == null || target.IsBroken) return;
+
+        float damage = strike.damage * levels.DamageMultiplier(skill);
+        levels.AddMastery(skill, damage); // before the hit, so the breaking strike counts too
+        target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed);
     }
 
     Strike Get(SkillType skill) => skill switch

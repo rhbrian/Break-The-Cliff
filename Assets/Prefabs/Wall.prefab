@@ -106,7 +106,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6feccda3d00c49846859ed2a04dc36e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Breakable
-  maxHealth: 650
+  maxHealth: 5000
   intactModel: {fileID: 7261125791443665982}
   solidCollider: {fileID: 3815900428931837731}
   piecesPrefab: {fileID: 3178193245588220542, guid: 7f7b01162a4939f4b9f3ef878d98acc2, type: 3}
