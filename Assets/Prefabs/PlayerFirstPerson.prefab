@@ -539,6 +539,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7372511558558801674}
+    - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 246275883432738636}
   m_SourcePrefab: {fileID: 100100000, guid: cfc530887b392114e80b9381fe950325, type: 3}
 --- !u!4 &59626446115886247 stripped
 Transform:
@@ -886,6 +889,29 @@ MonoBehaviour:
   auraWidth: 0.014
   auraWidthPerLevel: 0.003
   linesFadeOut: 0.4
+--- !u!136 &246275883432738636
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6290247793126833953}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.35
+  m_Height: 1.8
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.9, z: 0}
 --- !u!4 &6385626270476161426 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7898678161081673718, guid: cfc530887b392114e80b9381fe950325, type: 3}

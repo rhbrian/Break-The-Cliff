@@ -34,6 +34,8 @@ public class PlayerSkills : MonoBehaviour
     Animator animator;
     FirstPersonLook view;
     float busyUntil;
+    float impactDeadline;
+    SkillType? pendingImpact;
 
     void Awake()
     {
@@ -57,6 +59,9 @@ public class PlayerSkills : MonoBehaviour
 
     void Update()
     {
+        // If a long frame made the Animator skip the impact event, land the hit anyway.
+        if (pendingImpact.HasValue && Time.time >= impactDeadline) Land(pendingImpact.Value);
+
         if (!view.HasControl) return;
         if (punch.WasPressedThisFrame()) TryUse(SkillType.Punch);
         else if (kick.WasPressedThisFrame()) TryUse(SkillType.Kick);
@@ -68,20 +73,32 @@ public class PlayerSkills : MonoBehaviour
     {
         if (IsBusy) return false;
         string state = skill.ToString();
-        busyUntil = Time.time + ClipLength(state);
+        if (pendingImpact.HasValue) Land(pendingImpact.Value);
+        AnimationClip clip = FindClip(state);
+        busyUntil = Time.time + clip.length;
+        impactDeadline = Time.time + (clip.events.Length > 0 ? clip.events[0].time : 0f) + 0.1f;
+        pendingImpact = skill;
         animator.CrossFadeInFixedTime(state, blendTime, 0, 0f);
         SkillStarted?.Invoke(skill);
         return true;
     }
 
     // Called by the impact event inside each skill's animation clip.
-    void OnSkillImpact(int skill) => SkillImpact?.Invoke((SkillType)skill);
+    void OnSkillImpact(int skill)
+    {
+        if (pendingImpact == (SkillType)skill) Land((SkillType)skill);
+    }
 
-    float ClipLength(string clipName)
+    void Land(SkillType skill)
+    {
+        pendingImpact = null;
+        SkillImpact?.Invoke(skill);
+    }
+
+    AnimationClip FindClip(string clipName)
     {
         foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
-            if (clip.name == clipName) return clip.length;
-        Debug.LogWarning($"No animation clip named '{clipName}'.", this);
-        return 0f;
+            if (clip.name == clipName) return clip;
+        throw new InvalidOperationException($"No animation clip named '{clipName}'.");
     }
 }
