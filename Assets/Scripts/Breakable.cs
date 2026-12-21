@@ -14,6 +14,8 @@ public class Breakable : MonoBehaviour
     [SerializeField] Collider solidCollider;
     [Tooltip("The same object split into pieces, each with a Rigidbody and a Collider.")]
     [SerializeField] GameObject piecesPrefab;
+    [Tooltip("Distance from the pivot to the face the player strikes (meters). Used to line stages up in front of the player.")]
+    [SerializeField] float frontDepth;
 
     [Header("Cracks")]
     [Tooltip("How far pieces shift when the object is nearly broken (meters).")]
@@ -26,8 +28,10 @@ public class Breakable : MonoBehaviour
     [SerializeField] float shakeTime = 0.2f;
 
     [Header("Breaking")]
-    [Tooltip("Pieces this far from the hit get about a third of the push (meters).")]
+    [Tooltip("Pieces this far from the hit get about half of the push (meters).")]
     [SerializeField] float pushRadius = 0.7f;
+    [Tooltip("Share of the push that even the furthest pieces get.")]
+    [SerializeField, Range(0f, 1f)] float minPush = 0.3f;
     [Tooltip("Seconds before the loose pieces are removed. 0 keeps them.")]
     [SerializeField] float piecesLifetime = 10f;
 
@@ -39,6 +43,7 @@ public class Breakable : MonoBehaviour
 
     public float Health { get; private set; }
     public bool IsBroken { get; private set; }
+    public float FrontDepth => frontDepth;
 
     Rigidbody[] pieces;
     Vector3[] pieceRestPositions;
@@ -119,7 +124,8 @@ public class Breakable : MonoBehaviour
             piece.maxDepenetrationVelocity = 1f;
 
             Vector3 fromHit = piece.worldCenterOfMass - point;
-            float push = pushSpeed * Mathf.Exp(-fromHit.magnitude / pushRadius);
+            // Every piece gets some push, so rubble falls away from the player.
+            float push = pushSpeed * Mathf.Lerp(minPush, 1f, Mathf.Exp(-fromHit.magnitude / pushRadius));
             Vector3 outward = Vector3.ProjectOnPlane(fromHit, direction).normalized;
             piece.linearVelocity = direction * push + outward * (push * 0.3f);
             piece.angularVelocity = UnityEngine.Random.insideUnitSphere * push;

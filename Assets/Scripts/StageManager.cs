@@ -6,7 +6,7 @@ public class StageManager : MonoBehaviour
 {
     [Tooltip("Objects to break, in order. The last one repeats until more stages are added.")]
     [SerializeField] Breakable[] stages;
-    [Tooltip("The first stage's object, already placed in the scene. Later ones appear in the same spot.")]
+    [Tooltip("The first stage's object, already placed in the scene. Later ones line up with its front face.")]
     [SerializeField] Breakable current;
     [SerializeField] SkillLevels player;
     [SerializeField] UpgradeMenu menu;
@@ -14,7 +14,7 @@ public class StageManager : MonoBehaviour
     [SerializeField] float menuDelay = 1.5f;
 
     FirstPersonLook view;
-    Vector3 spawnPosition;
+    Vector3 frontPosition;
     Quaternion spawnRotation;
 
     /// <summary>Current stage, starting at 1.</summary>
@@ -23,7 +23,8 @@ public class StageManager : MonoBehaviour
     void Awake()
     {
         view = player.GetComponent<FirstPersonLook>();
-        current.transform.GetPositionAndRotation(out spawnPosition, out spawnRotation);
+        spawnRotation = current.transform.rotation;
+        frontPosition = current.transform.position - spawnRotation * Vector3.forward * current.FrontDepth;
         current.Broken += OnBroken;
     }
 
@@ -53,7 +54,8 @@ public class StageManager : MonoBehaviour
         current.Broken -= OnBroken;
         Destroy(current.gameObject);
         Stage++;
-        current = Instantiate(stages[Mathf.Min(Stage, stages.Length) - 1], spawnPosition, spawnRotation);
+        Breakable next = stages[Mathf.Min(Stage, stages.Length) - 1];
+        current = Instantiate(next, frontPosition + spawnRotation * Vector3.forward * next.FrontDepth, spawnRotation);
         current.Broken += OnBroken;
     }
 }

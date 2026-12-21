@@ -558,6 +558,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageManager
   stages:
   - {fileID: 2976401214940964778, guid: b3eca85bb8c3cf6439558c0394aa47fd, type: 3}
+  - {fileID: 5917482197411278044, guid: 847cba857cfe50a49a1b6892a2547da5, type: 3}
+  - {fileID: 4777762172260406030, guid: f1ffca08682467d4f958a3a1793b4a56, type: 3}
   current: {fileID: 1076808722}
   player: {fileID: 2303157682175177047}
   menu: {fileID: 7925842922446748530}
