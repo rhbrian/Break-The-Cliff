@@ -2,9 +2,10 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// When a skill lands, damages the breakable object in front of the player and raises that skill's mastery.
+/// Lines the player up with the breakable object in front of them when a skill starts,
+/// then damages it when the skill lands and raises that skill's mastery.
 /// </summary>
-[RequireComponent(typeof(PlayerSkills), typeof(SkillLevels))]
+[RequireComponent(typeof(PlayerSkills), typeof(SkillLevels), typeof(PlayerMovement))]
 public class SkillHits : MonoBehaviour
 {
     [Serializable]
@@ -13,6 +14,12 @@ public class SkillHits : MonoBehaviour
         public float damage = 30f;
         [Tooltip("How far in front of the player the strike reaches (meters).")]
         public float reach = 1f;
+        [Tooltip("Distance from the player to the fist, foot or palm at the moment of impact (meters). The player steps in or back to match it.")]
+        public float contactDistance = 0.75f;
+        [Tooltip("How far the body travels when there is nothing to hit; matches the footwork in the clip (meters).")]
+        public float step;
+        [Tooltip("Keep speeding up until the strike lands, instead of finishing the step just before it.")]
+        public bool lunge;
         [Tooltip("Height of the strike above the ground (meters).")]
         public float height = 1.4f;
         [Tooltip("Thickness of the strike (meters).")]
@@ -21,35 +28,69 @@ public class SkillHits : MonoBehaviour
         public float pushSpeed = 4f;
     }
 
-    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1f, height = 1.48f, radius = 0.08f, pushSpeed = 5f };
-    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.1f, height = 1.25f, radius = 0.12f, pushSpeed = 7f };
-    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.1f, height = 1.45f, radius = 0.2f, pushSpeed = 8f };
+    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1.65f, contactDistance = 0.75f, step = 0.523f, height = 1.42f, radius = 0.08f, pushSpeed = 5f };
+    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.5f, contactDistance = 1.265f, height = 1.23f, radius = 0.12f, pushSpeed = 7f };
+    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.65f, contactDistance = 0.85f, step = 0.416f, lunge = true, height = 1.35f, radius = 0.2f, pushSpeed = 8f };
+
+    [Header("Hit stop")]
+    [Tooltip("Seconds the strike freezes on contact at level 1, and how much each level adds.")]
+    [SerializeField] float hitStop = 0.05f;
+    [SerializeField] float hitStopPerLevel = 0.01f;
 
     PlayerSkills skills;
     SkillLevels levels;
+    PlayerMovement movement;
 
     void Awake()
     {
         skills = GetComponent<PlayerSkills>();
         levels = GetComponent<SkillLevels>();
+        movement = GetComponent<PlayerMovement>();
     }
 
-    void OnEnable() => skills.SkillImpact += Hit;
-    void OnDisable() => skills.SkillImpact -= Hit;
+    void OnEnable()
+    {
+        skills.SkillStarted += LineUp;
+        skills.SkillImpact += Hit;
+    }
+
+    void OnDisable()
+    {
+        skills.SkillStarted -= LineUp;
+        skills.SkillImpact -= Hit;
+    }
+
+    void LineUp(SkillType skill)
+    {
+        Strike strike = Get(skill);
+        float step = skills.KeepsGround ? 0f : strike.step;
+        if (FindTarget(strike, out RaycastHit hit) != null)
+            step = Vector3.Dot(hit.point - transform.position, transform.forward) - strike.contactDistance;
+        movement.StepIn(transform.forward * step, skills.TimeToImpact, skills.SkillLength, strike.lunge,
+            skills.StartOffset, skills.BlendTime);
+    }
 
     void Hit(SkillType skill)
     {
         Strike strike = Get(skill);
-        Vector3 origin = transform.position + Vector3.up * strike.height;
-        if (!Physics.SphereCast(origin, strike.radius, transform.forward, out RaycastHit hit,
-                strike.reach - strike.radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-
-        Breakable target = hit.collider.GetComponentInParent<Breakable>();
-        if (target == null || target.IsBroken) return;
+        Breakable target = FindTarget(strike, out RaycastHit hit);
+        if (target == null) return;
 
         float damage = strike.damage * levels.DamageMultiplier(skill);
+        int level = levels.LevelOf(skill);
         levels.AddMastery(skill, damage); // before the hit, so the breaking strike counts too
         target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed);
+        skills.HitStop(hitStop + hitStopPerLevel * (level - 1));
+    }
+
+    Breakable FindTarget(Strike strike, out RaycastHit hit)
+    {
+        Vector3 origin = transform.position + Vector3.up * strike.height;
+        if (!Physics.SphereCast(origin, strike.radius, transform.forward, out hit,
+                strike.reach - strike.radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return null;
+
+        Breakable target = hit.collider.GetComponentInParent<Breakable>();
+        return target != null && !target.IsBroken ? target : null;
     }
 
     Strike Get(SkillType skill) => skill switch

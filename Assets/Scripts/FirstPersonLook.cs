@@ -90,7 +90,7 @@ public class FirstPersonLook : MonoBehaviour
         // The guard stance on the first frame sets the steady eye position.
         Vector3 head = transform.InverseTransformPoint(headBone.position);
         steadyHead ??= head;
-        follow = Mathf.MoveTowards(follow, skills != null && skills.IsBusy ? 1f : 0f, Time.deltaTime / followBlendTime);
+        follow = Mathf.MoveTowards(follow, skills != null && skills.OutOfGuard ? 1f : 0f, Time.deltaTime / followBlendTime);
         // Long steps lower the hips. Keep the upper body level so the hands stay still in view.
         spineBone.position += transform.up * ((steadyHead.Value.y - head.y) * (1f - follow));
         head = Vector3.Lerp(steadyHead.Value, head, follow);

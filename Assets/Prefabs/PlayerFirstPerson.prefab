@@ -824,6 +824,7 @@ MonoBehaviour:
     m_Flags: 0
     m_Priority: 0
   blendTime: 0.05
+  comboTime: 0.5
 --- !u!114 &835826810404400545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -838,22 +839,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillHits
   punch:
     damage: 30
-    reach: 1
-    height: 1.48
+    reach: 1.65
+    contactDistance: 0.75
+    step: 0.523
+    lunge: 0
+    height: 1.42
     radius: 0.08
     pushSpeed: 5
   kick:
     damage: 40
-    reach: 1.1
-    height: 1.25
+    reach: 1.5
+    contactDistance: 1.265
+    step: 0
+    lunge: 0
+    height: 1.23
     radius: 0.12
     pushSpeed: 7
   palm:
     damage: 50
-    reach: 1.1
-    height: 1.45
+    reach: 1.65
+    contactDistance: 0.85
+    step: 0.416
+    lunge: 1
+    height: 1.35
     radius: 0.2
     pushSpeed: 8
+  hitStop: 0.05
+  hitStopPerLevel: 0.01
 --- !u!114 &2015854933136135361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -941,7 +953,7 @@ MonoBehaviour:
   sideSpeed: 0.9
   sprintSpeed: 4
   acceleration: 14
-  standoff: 0.7
+  standoff: 1.28
   maxDistance: 30
   forwardClipSpeed: 1.105
   sideClipSpeed: 1.105
