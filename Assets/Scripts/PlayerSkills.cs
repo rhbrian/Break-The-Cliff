@@ -12,10 +12,11 @@ public enum SkillType
 }
 
 /// <summary>
-/// Plays the three skills from player input, one at a time.
-/// Each enum name matches an Animator state and its clip.
-/// Punches and kicks thrown in a row alternate sides. A kick lands on the kicking foot, then the player steps back,
-/// unless another kick follows or a punch uses that landing as its step.
+/// Plays the three skills from player input, one at a time, from two mirrored stances.
+/// The clips are made for the left-forward stance. In the right-forward stance the same clips play mirrored,
+/// from Animator states with the same name plus "Mirror".
+/// A kick lands on the kicking foot and so changes the stance, and so does a punch after a punch, which steps through
+/// with the rear foot. The next skill starts from that stance. When none follows, the player steps back to left forward.
 /// </summary>
 [RequireComponent(typeof(Animator), typeof(FirstPersonLook))]
 public class PlayerSkills : MonoBehaviour
@@ -25,19 +26,18 @@ public class PlayerSkills : MonoBehaviour
     [SerializeField] InputAction palm = new InputAction("Palm", InputActionType.Button, "<Keyboard>/space");
     [Tooltip("Seconds to blend from the guard stance into a skill.")]
     [SerializeField] float blendTime = 0.05f;
-    [Tooltip("Seconds after a punch or kick ends in which another one comes from the other side.")]
+    [Tooltip("Seconds after a skill ends in which the next one continues from the same stance.")]
     [SerializeField] float comboTime = 0.5f;
 
-    // Matches the PunchFromKick clips: they start this long before the end of the kick, with the foot still in the air...
+    // Matches the PunchFromKickLeft clip: it starts this long before the end of the kick, with the foot still in the air...
     const float PunchFromKickTime = 0.25f;
-    // ...and the foot touches down this long after they start.
+    // ...and the foot touches down this long after it starts.
     const float KickFootDownTime = 5f / 30f;
 
     // The PunchCombo clips start while the last punch is still held out, this long after its impact.
     const float PunchHeldFrom = 2f / 30f;
     const float PunchHeldUntil = 4.5f / 30f;
 
-    enum Side { None, Left, Right }
     static readonly int MovingId = Animator.StringToHash("Moving");
 
     /// <summary>Raised when a skill begins (for the aura and impact lines).</summary>
@@ -48,8 +48,11 @@ public class PlayerSkills : MonoBehaviour
 
     public bool IsBusy => Time.time < busyUntil;
 
-    /// <summary>True during a skill, and until the feet are back in the guard after a kick.</summary>
-    public bool OutOfGuard => IsBusy || kickedWith != Side.None || Time.time < resetUntil;
+    /// <summary>True when the right foot and hand lead, false when the left ones do.</summary>
+    public bool RightForward { get; private set; }
+
+    /// <summary>True during a skill, and until the player is back in the left-forward guard.</summary>
+    public bool OutOfGuard => IsBusy || landed || RightForward || Time.time < resetUntil;
 
     /// <summary>Seconds from the start of the current skill's clip until it lands.</summary>
     public float TimeToImpact { get; private set; }
@@ -71,10 +74,9 @@ public class PlayerSkills : MonoBehaviour
     float impactDeadline;
     Coroutine hitStop;
     SkillType? pendingImpact;
-    Side kickedWith; // the leg of the latest kick, until the player steps back
-    Side punchedWith; // the hand of the latest punch, while the other one can follow
-    string kickState;
-    string punchState;
+    SkillType? last; // the latest skill, while another one can continue from it
+    string lastClip;
+    bool landed; // the kicking foot is still where it came down
     SkillType? queued;
     float resetUntil;
 
@@ -120,7 +122,7 @@ public class PlayerSkills : MonoBehaviour
     {
         get
         {
-            if (punchedWith == Side.None || !IsBusy || pendingImpact.HasValue || animator.speed == 0f) return false;
+            if (last != SkillType.Punch || !IsBusy || pendingImpact.HasValue || animator.speed == 0f) return false;
             float sinceImpact = SkillLength - ClipTimeLeft - TimeToImpact;
             return sinceImpact >= PunchHeldFrom && sinceImpact <= PunchHeldUntil;
         }
@@ -136,22 +138,28 @@ public class PlayerSkills : MonoBehaviour
         }
 
         bool comboOver = Time.time >= busyUntil + comboTime;
-        if (comboOver) punchedWith = Side.None;
-        if (kickedWith == Side.None) return;
+        if (comboOver) last = null;
+        if (!landed && !RightForward) return;
 
-        // The kicking foot is still in front: walk off, or step back into the guard.
+        // Still in the other stance, or where a kick landed: walk off, or step back into the guard.
         if (animator.GetBool(MovingId))
         {
-            kickedWith = Side.None;
+            EndStance();
             animator.CrossFadeInFixedTime("Walk", 0.2f);
         }
         else if (comboOver)
         {
-            string state = kickedWith == Side.Right ? "KickResetRight" : "KickResetLeft";
-            kickedWith = Side.None;
-            resetUntil = Time.time + FindClip(state).length;
-            animator.CrossFadeInFixedTime(state, blendTime, 0, 0f);
+            string clip = !landed ? "StanceReset" : RightForward ? "KickResetRight" : "KickResetLeft";
+            EndStance();
+            resetUntil = Time.time + FindClip(clip).length;
+            animator.CrossFadeInFixedTime(clip, blendTime, 0, 0f);
         }
+    }
+
+    void EndStance()
+    {
+        landed = RightForward = false;
+        last = null;
     }
 
     /// <summary>
@@ -160,63 +168,64 @@ public class PlayerSkills : MonoBehaviour
     /// </summary>
     public bool TryUse(SkillType skill)
     {
-        bool lateInKick = kickedWith != Side.None && busyUntil - Time.time <= PunchFromKickTime;
+        bool lateInKick = last == SkillType.Kick && busyUntil - Time.time <= PunchFromKickTime;
         bool nextInCombo = queued == SkillType.Punch && skill == SkillType.Punch && PunchIsHeld;
         if (IsBusy && !nextInCombo && !(skill == SkillType.Punch && lateInKick))
         {
-            if (skill == SkillType.Punch && punchedWith != Side.None) queued = skill;
-            if (skill == SkillType.Kick && kickedWith != Side.None && !pendingImpact.HasValue) queued = skill;
+            if (skill == SkillType.Punch && last == SkillType.Punch) queued = skill;
+            if (skill == SkillType.Kick && last == SkillType.Kick && !pendingImpact.HasValue) queued = skill;
             return false;
         }
 
-        string state = PickState(skill);
-        punchState = skill == SkillType.Punch ? state : null;
+        bool mirrored = RightForward; // the stance the skill starts from
+        lastClip = PickClip(skill);
+        last = skill;
         queued = null;
         resetUntil = 0f;
         if (pendingImpact.HasValue) Land(pendingImpact.Value);
-        AnimationClip clip = FindClip(state);
+        AnimationClip clip = FindClip(lastClip);
         SkillLength = clip.length;
         busyUntil = Time.time + clip.length - StartOffset;
         TimeToImpact = clip.events.Length > 0 ? clip.events[0].time : 0f;
         impactDeadline = Time.time + TimeToImpact - StartOffset + 0.1f;
         EndHitStop();
         pendingImpact = skill;
-        animator.CrossFadeInFixedTime(state, blendTime, 0, StartOffset);
+        animator.CrossFadeInFixedTime(mirrored ? lastClip + "Mirror" : lastClip, blendTime, 0, StartOffset);
         SkillStarted?.Invoke(skill);
         return true;
     }
 
-    // Chooses the clip that continues from the last strike, and remembers which side it uses.
-    string PickState(SkillType skill)
+    // Chooses the clip that continues from the last skill, and changes the stance if the skill does.
+    // The names are those of the left-forward versions: there, the left hand strikes after stepping through.
+    string PickClip(SkillType skill)
     {
-        Side lastKick = kickedWith, lastPunch = punchedWith;
+        bool fromLanding = landed;
         KeepsGround = skill == SkillType.Punch && PunchIsHeld;
-        kickedWith = punchedWith = Side.None;
+        landed = skill == SkillType.Kick;
         StartOffset = 0f;
 
         if (skill == SkillType.Kick)
         {
-            kickedWith = lastKick == Side.Right ? Side.Left : Side.Right;
-            kickState = lastKick == Side.None ? "Kick" : "Kick" + kickedWith;
-            return kickState;
+            RightForward = !RightForward;
+            return fromLanding ? "KickRight" : "Kick";
         }
-        if (skill != SkillType.Punch) return skill.ToString();
+        if (skill == SkillType.Palm) return fromLanding ? "PalmFromLanding" : "Palm";
 
-        if (lastKick == Side.None)
+        if (fromLanding)
         {
-            punchedWith = lastPunch == Side.Right ? Side.Left : Side.Right;
-            if (!KeepsGround) return punchedWith == Side.Left ? "PunchLeft" : "Punch";
-            if (punchedWith == Side.Right) return "PunchComboRight";
-            // After a left kick the rear foot stands further forward.
-            return punchState == "PunchFromKickLeft" || punchState == "PunchFromLandingLeft" ? "PunchComboLeftFromKick" : "PunchComboLeft";
+            // The kick's step down is the step into the punch.
+            float elapsed = PunchFromKickTime - ClipTimeLeft;
+            if (elapsed >= KickFootDownTime) return "PunchFromLandingLeft";
+            StartOffset = Mathf.Max(0f, elapsed);
+            return "PunchFromKickLeft";
         }
+        if (last != SkillType.Punch) return "Punch";
 
-        // The kicking foot becomes the front foot, so the fist on the other side strikes.
-        punchedWith = lastKick == Side.Right ? Side.Left : Side.Right;
-        float elapsed = PunchFromKickTime - ClipTimeLeft;
-        if (elapsed >= KickFootDownTime) return "PunchFromLanding" + lastKick;
-        StartOffset = Mathf.Max(0f, elapsed);
-        return "PunchFrom" + kickState;
+        // The rear foot steps through to the front, and the hand that is now at the back strikes.
+        RightForward = !RightForward;
+        if (!KeepsGround) return "PunchLeft";
+        // The first punch leaves the rear foot further back than the others do.
+        return lastClip == "Punch" ? "PunchComboLeft" : "PunchComboLeftFromKick";
     }
 
     // Called by the impact event inside each skill's animation clip.
