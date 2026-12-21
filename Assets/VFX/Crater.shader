@@ -56,7 +56,7 @@ Shader "BreakTheCliff/Crater"
             {
                 // The bowl is inside the object, so look up the shadow just in front of the surface instead.
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS + _Outward.xyz * 0.12));
-                float3 n = normalize(i.normalWS);
+                float3 n = SafeNormalize(i.normalWS);
                 half3 lit = light.color * (saturate(dot(n, light.direction)) * light.shadowAttenuation) + SampleSH(n);
                 return half4(MixFog(i.color.rgb * lit, i.fog), 1);
             }
