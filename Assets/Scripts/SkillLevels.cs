@@ -17,8 +17,14 @@ public class SkillLevels : MonoBehaviour
     [Tooltip("Extra damage per level. 0.5 means +50% of the base damage each level.")]
     [SerializeField] float damagePerLevel = 0.5f;
 
+    static readonly string[] SkillNames = { "Straight Punch", "Front Kick", "Force Palm" };
+
+    /// <summary>Raised after a skill gains a level.</summary>
+    public event Action Changed;
+
     readonly int[] levels = { 1, 1, 1 };
 
+    public static string NameOf(SkillType skill) => SkillNames[(int)skill];
     public int MaxLevel => levelColors.Length;
     public int LevelOf(SkillType skill) => levels[(int)skill];
     public bool CanUpgrade(SkillType skill) => LevelOf(skill) < MaxLevel;
@@ -31,6 +37,7 @@ public class SkillLevels : MonoBehaviour
     {
         if (!CanUpgrade(skill)) return false;
         levels[(int)skill]++;
+        Changed?.Invoke();
         return true;
     }
 }

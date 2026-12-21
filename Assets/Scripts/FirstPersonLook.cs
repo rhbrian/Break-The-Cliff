@@ -77,6 +77,14 @@ public class FirstPersonLook : MonoBehaviour
             transform.rotation * Quaternion.Euler(pitch, 0f, 0f));
     }
 
+    /// <summary>Turns the player to face a direction and levels the view.</summary>
+    public void Face(float newYaw)
+    {
+        yaw = newYaw;
+        pitch = 0f;
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
     void CaptureMouse()
     {
         Cursor.lockState = CursorLockMode.Locked;

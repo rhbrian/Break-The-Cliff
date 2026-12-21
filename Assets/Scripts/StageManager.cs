@@ -17,6 +17,7 @@ public class StageManager : MonoBehaviour
     [SerializeField] float endDelay = 4f;
 
     FirstPersonLook view;
+    PlayerMovement movement;
     Vector3 frontPosition;
     Quaternion spawnRotation;
 
@@ -26,6 +27,7 @@ public class StageManager : MonoBehaviour
     void Awake()
     {
         view = player.GetComponent<FirstPersonLook>();
+        movement = player.GetComponent<PlayerMovement>();
         spawnRotation = current.transform.rotation;
         frontPosition = current.transform.position - spawnRotation * Vector3.forward * current.FrontDepth;
         current.Broken += OnBroken;
@@ -66,6 +68,7 @@ public class StageManager : MonoBehaviour
         Stage++;
         Breakable next = stages[Stage - 1];
         current = Instantiate(next, frontPosition + spawnRotation * Vector3.forward * next.FrontDepth, spawnRotation);
+        movement.ReturnToStart(); // the player may have walked past where the new object appears
         current.Broken += OnBroken;
     }
 }
