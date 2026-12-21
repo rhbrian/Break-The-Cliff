@@ -1,32 +1,32 @@
 using UnityEngine;
 
 /// <summary>
-/// Thin lines of wind in the color of the skill's level. They wrap loosely around the striking limb, run along it and off
+/// Sheer bands of wind in the color of the skill's level. They wrap loosely around the striking limb, run along it and off
 /// the hand or foot, and after the strike lands they peel away and fade.
 /// </summary>
 [DefaultExecutionOrder(100)] // after FirstPersonLook has placed the body and the camera for this frame
 [RequireComponent(typeof(Animator), typeof(PlayerSkills), typeof(SkillLevels))]
 public class WindLines : MonoBehaviour
 {
-    const int PointsPerLine = 18;
+    const int PointsPerLine = 24;
     const int MaxLines = 14;
 
     [SerializeField] Material material;
 
     [Header("Lines")]
     [Tooltip("Lines around a limb at level 1, and how many each level adds.")]
-    [SerializeField] int lines = 7;
+    [SerializeField] int lines = 5;
     [SerializeField] int linesPerLevel = 1;
     [Tooltip("Widest part of a line (meters).")]
-    [SerializeField] float width = 0.02f;
+    [SerializeField] float width = 0.075f;
     [Tooltip("Length of a line, as a share of the limb, and how much each level adds.")]
     [SerializeField] float length = 0.5f;
     [SerializeField] float lengthPerLevel = 0.05f;
-    [SerializeField, Range(0f, 1f)] float opacity = 0.55f;
+    [SerializeField, Range(0f, 1f)] float opacity = 0.6f;
 
     [Header("Wrapping")]
     [Tooltip("Gap between the skin and the lines (meters).")]
-    [SerializeField] float gap = 0.01f;
+    [SerializeField] float gap = 0.012f;
     [Tooltip("Turns around the limb from one end to the other.")]
     [SerializeField] float turns = 1.1f;
     [Tooltip("How fast the lines run along the limb (limb lengths per second).")]
@@ -48,6 +48,7 @@ public class WindLines : MonoBehaviour
         public bool placed;
         public readonly Vector3[] points = new Vector3[PointsPerLine];
         public readonly Vector3[] drift = new Vector3[PointsPerLine];
+        public readonly Vector3[] outward = new Vector3[PointsPerLine];
         public readonly float[] alpha = new float[PointsPerLine];
     }
 
@@ -122,8 +123,10 @@ public class WindLines : MonoBehaviour
         int t = 0;
         for (int p = 0; p < points; p++)
         {
-            uvs[p * 2] = new Vector2(0f, 0f);
-            uvs[p * 2 + 1] = new Vector2(0f, 1f);
+            // Along the line and across it. The whole number gives every line its own streaks.
+            float along = p / PointsPerLine * 7f + p % PointsPerLine / (float)PointsPerLine;
+            uvs[p * 2] = new Vector2(along, 0f);
+            uvs[p * 2 + 1] = new Vector2(along, 1f);
             if (p % PointsPerLine == PointsPerLine - 1) continue;
             int v = p * 2;
             triangles[t++] = v; triangles[t++] = v + 1; triangles[t++] = v + 2;
@@ -202,7 +205,7 @@ public class WindLines : MonoBehaviour
         line.angle = (index + Random.Range(-0.35f, 0.35f)) / count * Mathf.PI * 2f;
         line.gap = gap * Random.Range(0.6f, 1.9f);
         line.speed = flowSpeed * Random.Range(0.8f, 1.25f);
-        line.width = width * Random.Range(0.35f, 1f);
+        line.width = width * Random.Range(0.5f, 1f);
         line.placed = false;
         System.Array.Clear(line.alpha, 0, PointsPerLine);
     }
@@ -242,6 +245,8 @@ public class WindLines : MonoBehaviour
                 float grip = line.placed ? 1f - Mathf.Exp(-Mathf.Lerp(frontGrip, tailGrip, back) * deltaTime) : 1f;
                 line.points[p] = Vector3.Lerp(line.points[p], target, grip);
                 line.alpha[p] = Mathf.SmoothStep(0f, 1f, along / 0.12f) * (1f - Mathf.SmoothStep(0f, 1f, (along - 1f) / 0.35f));
+
+                line.outward[p] = outward;
 
                 // Where this point goes when the line lets go: outward, a little back along the limb, and up.
                 Vector3 back3 = -(gust.frames[1] * Vector3.forward);
@@ -327,7 +332,7 @@ public class WindLines : MonoBehaviour
         return Mathf.SmoothStep(gust.radii[part], gust.radii[part + 1], Mathf.InverseLerp(gust.knots[part], gust.knots[part + 1], along));
     }
 
-    // Turns every line into a strip that faces the camera, thin at both ends.
+    // Turns every line into a band that lies around the limb, narrow at both ends.
     void Draw()
     {
         Camera cam = Camera.main;
@@ -340,6 +345,7 @@ public class WindLines : MonoBehaviour
             {
                 Line line = gust.lines[i];
                 bool shown = gust.visible && i < gust.count && line.placed;
+                Vector3 across = Vector3.zero;
                 for (int p = 0; p < PointsPerLine; p++, v += 2)
                 {
                     if (!shown)
@@ -354,16 +360,21 @@ public class WindLines : MonoBehaviour
                     float back = p / (PointsPerLine - 1f);
                     float taper = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Lerp(0.04f, 0.98f, Mathf.Pow(back, 0.7f))), 0.8f);
                     Vector3 toEye = eye - point;
-                    // Lines close to the eye would look thick, so keep them slim there.
+                    // Bands close to the eye would cover the view, so keep them slim there.
                     float near = Mathf.Clamp(toEye.magnitude / 0.6f, 0.35f, 1f);
-                    Vector3 side = Vector3.Cross(direction, toEye).normalized * (line.width * 0.5f * taper * near * Mathf.Lerp(0.4f, 1f, gust.fade));
+                    // Turn gradually from point to point, so a tight curl does not crumple the band.
+                    across = Vector3.Slerp(across, Vector3.Cross(direction, line.outward[p]).normalized, p == 0 ? 1f : 0.35f).normalized;
+                    // A band seen from its edge would be a hard line, and a bunched-up one a knot.
+                    float facing = Mathf.Abs(Vector3.Dot(Vector3.Cross(direction, across).normalized, toEye.normalized));
+                    float visible = Mathf.SmoothStep(0f, 1f, facing / 0.45f) * Mathf.SmoothStep(0f, 1f, direction.magnitude / 0.02f);
+                    Vector3 side = across * (line.width * 0.5f * taper * near * Mathf.Lerp(1.6f, 1f, gust.fade));
                     vertices[v] = point - side;
                     vertices[v + 1] = point + side;
 
                     // The tail goes first.
                     float left = Mathf.Clamp01(gust.fade * 1.6f - back * 0.6f);
                     Color color = gust.color;
-                    color.a = opacity * line.alpha[p] * taper * left;
+                    color.a = opacity * line.alpha[p] * Mathf.Sqrt(taper) * left * visible;
                     colors[v] = colors[v + 1] = color;
                 }
             }

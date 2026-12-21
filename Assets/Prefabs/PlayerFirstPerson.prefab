@@ -1078,13 +1078,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindLines
   material: {fileID: 2100000, guid: 57283c7111168de4aaec02bf64dcefe1, type: 2}
-  lines: 7
+  lines: 5
   linesPerLevel: 1
-  width: 0.02
+  width: 0.075
   length: 0.5
   lengthPerLevel: 0.05
-  opacity: 0.55
-  gap: 0.01
+  opacity: 0.6
+  gap: 0.012
   turns: 1.1
   flowSpeed: 3.2
   frontGrip: 70
