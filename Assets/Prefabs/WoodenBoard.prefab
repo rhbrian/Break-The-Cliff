@@ -105,12 +105,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Breakable
   maxHealth: 100
+  requiredLevel: 1
+  returns: 1
   intactModel: {fileID: 2029986644238973533}
   solidCollider: {fileID: 6903182893438339978}
   piecesPrefab: {fileID: 1543166796974585536, guid: 76a98929fdce6df4798d6027f7484366, type: 3}
   frontDepth: 0.040000916
   maxCrackShift: 0.012
   maxCrackTwist: 2.5
+  gapBrightness: 0.08
   shakeDistance: 0.03
   shakeTime: 0.2
   pushRadius: 0.7
@@ -129,6 +132,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ImpactCraters
   material: {fileID: 2100000, guid: 3d1ade6231dc0d24492004640fb6d826, type: 2}
+  surfaceColor: {r: 0.70141065, g: 0.5563932, b: 0.39588118, a: 1}
   insideColor: {r: 0.84313726, g: 0.7137255, b: 0.54509807, a: 1}
   splinters: 1
   maxRadius: 0.24

@@ -58,7 +58,6 @@ public class StageManager : MonoBehaviour
     void OnBroken()
     {
         Current.Broken -= OnBroken;
-        player.LevelUpReadySkills();
         if (Stage >= stages.Length)
         {
             StartCoroutine(EndGame());

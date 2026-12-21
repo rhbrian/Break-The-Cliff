@@ -44,6 +44,12 @@ public class SkillHits : MonoBehaviour
     [SerializeField] float hitStop = 0.05f;
     [SerializeField] float hitStopPerLevel = 0.01f;
 
+    /// <summary>Raised when a strike lands on something that needs a higher level, with that level.</summary>
+    public event Action<SkillType, int> TooWeak;
+
+    /// <summary>The last object that took damage.</summary>
+    public Breakable LastTarget { get; private set; }
+
     PlayerSkills skills;
     SkillLevels levels;
     PlayerMovement movement;
@@ -90,6 +96,14 @@ public class SkillHits : MonoBehaviour
 
         float damage = strike.damage * levels.DamageMultiplier(skill);
         int level = levels.LevelOf(skill);
+        if (level < target.RequiredLevel)
+        {
+            skills.HitStop(hitStop);
+            TooWeak?.Invoke(skill, target.RequiredLevel);
+            return;
+        }
+
+        LastTarget = target;
         levels.AddMastery(skill, damage); // before the hit, so the breaking strike counts too
         float dentScale = 1f + dentPerLevel * (level - 1);
         target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed, strike.dentRadius * dentScale, strike.dentDepth * dentScale);
