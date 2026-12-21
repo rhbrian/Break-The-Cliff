@@ -9,7 +9,8 @@ using UnityEngine.Rendering;
 public class ImpactCraters : MonoBehaviour
 {
     const int RimPoints = 10;
-    const int CrackSteps = 5;
+    const int CrackSteps = 4;
+    const int MaxCracks = 7;
     const int MaxCraters = 12; // each one needs its own stencil value and place in the draw order
     const int FirstQueue = 2451;
 
@@ -115,6 +116,9 @@ public class ImpactCraters : MonoBehaviour
         crater.bowl.SetFloat(StencilCompId, (float)CompareFunction.Equal);
         crater.bowl.SetFloat(ZTestId, (float)CompareFunction.Always);
         crater.chips = new Material(material) { renderQueue = FirstQueue + MaxCraters * 2 };
+        // Leaves the opening clear, so cracks cut through the chipped edge.
+        crater.chips.SetFloat(StencilRefId, index + 1);
+        crater.chips.SetFloat(StencilCompId, (float)CompareFunction.NotEqual);
 
         var view = crater.view.AddComponent<MeshRenderer>();
         view.sharedMaterials = new[] { crater.opening, crater.bowl, crater.chips };
@@ -165,7 +169,7 @@ public class ImpactCraters : MonoBehaviour
         Vector3 bottom = center - normal * crater.depth + (right * Range(-0.15f, 0.15f) + up * Range(-0.15f, 0.15f)) * radius;
 
         Color inside = insideColor.linear;
-        Color wall = inside * 0.8f, deep = inside * 0.6f, cracked = inside * 0.16f;
+        Color wall = inside * 0.8f, deep = inside * 0.6f;
         for (int i = 0; i < RimPoints; i++)
         {
             int next = (i + 1) % RimPoints;
@@ -178,29 +182,13 @@ public class ImpactCraters : MonoBehaviour
         }
 
         // More cracks, and longer ones, every time the spot is hit.
-        int cracks = Mathf.Min(4 + crater.hits, RimPoints);
-        float length = radius * Mathf.Min(1.1f + 0.35f * crater.hits, 4f);
-        for (int c = 0; c < RimPoints; c++)
+        int cracks = Mathf.Min(2 + crater.hits, MaxCracks);
+        float length = radius * Mathf.Min(0.8f + 0.3f * crater.hits, 3f);
+        for (int c = 0; c < cracks; c++)
         {
             int start = c * 3 % RimPoints;
-            float angle = angles[start];
-            float reach = length * Range(0.55f, 1.2f);
-            float width = radius * Range(0.07f, 0.12f);
-            Vector3 from = rim[start] - normal * lip;
-            bool open = c < cracks;
-            for (int s = 0; s < CrackSteps; s++)
-            {
-                angle += Range(-0.55f, 0.55f);
-                Vector3 step = Around(angle) * (reach / CrackSteps);
-                Vector3 to = Project(crater, from + step, out bool onSurface);
-                open &= onSurface;
-                if (!open) continue;
-                Vector3 side = Vector3.Cross(normal, step).normalized * (width * 0.5f);
-                float near = 1f - s / (float)CrackSteps, far = 1f - (s + 1f) / CrackSteps;
-                Triangle(2, from - side * near, from + side * near, to + side * far, normal, cracked);
-                if (far > 0f) Triangle(2, from - side * near, to + side * far, to - side * far, normal, cracked);
-                from = to;
-            }
+            var own = new System.Random(crater.seed + 1 + c); // so a new crack does not change the others
+            Crack(crater, own, rim[start] - normal * lip, Around(angles[start]).normalized, length, radius * 0.26f, CrackSteps, true);
         }
 
         crater.mesh.Clear();
@@ -217,17 +205,106 @@ public class ImpactCraters : MonoBehaviour
         crater.chips.SetVector(OutwardId, world);
     }
 
+    // Splits the surface open along a line of straight pieces with sharp corners. The groove has two walls that meet
+    // in the dark, and is seen through the opening like the bowl is.
+    void Crack(Crater crater, System.Random random, Vector3 from, Vector3 direction, float length, float width, int steps, bool forks)
+    {
+        float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
+
+        Vector3 normal = crater.normal;
+        if (splinters)
+        {
+            // Wood splits along the grain.
+            Vector3 grain = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
+            direction = (grain * (Vector3.Dot(direction, grain) < 0f ? -1f : 1f) + direction * 0.12f).normalized;
+            length *= 2f;
+            width *= 0.6f;
+        }
+        length *= Range(0.65f, 1.2f);
+        width *= Range(0.75f, 1.2f);
+        float bend = splinters ? 7f : 32f;
+        float turn = random.Next(2) == 0 ? -1f : 1f;
+        int forkAt = random.Next(1, steps);
+
+        // Find the corners first, so neighboring pieces can share them.
+        var points = new List<Vector3> { from };
+        var facing = new List<Vector3> { normal };
+        for (int s = 0; s < steps; s++, turn = -turn)
+        {
+            Vector3 way = Quaternion.AngleAxis(turn * Range(0.4f, 1f) * bend, normal) * direction;
+            float stride = length / steps * Range(0.7f, 1.3f);
+            Vector3 to = Project(crater, points[s] + way * stride, out bool onSurface, out Vector3 surfaceNormal);
+            if (!onSurface) break;
+            points.Add(to);
+            facing.Add(surfaceNormal);
+        }
+        int last = points.Count - 1;
+        if (last == 0) return;
+
+        Color inside = insideColor.linear;
+        Color top = inside * 0.42f, bottom = inside * 0.05f;
+        Vector3 left = default, right = default, deep = default;
+        for (int i = 0; i <= last; i++)
+        {
+            Vector3 along = points[Mathf.Min(i + 1, last)] - points[Mathf.Max(i - 1, 0)];
+            Vector3 side = Vector3.Cross(facing[i], along).normalized;
+            // Stays wide for a while, then closes to a point.
+            float t = i / (float)last;
+            float open = width * 0.5f * (1f - t * t);
+            Vector3 nextLeft = points[i] - side * (open * Range(0.7f, 1.3f));
+            Vector3 nextRight = points[i] + side * (open * Range(0.7f, 1.3f));
+            Vector3 nextDeep = points[i] - facing[i] * (open * 2.2f);
+            float flake = Range(0.5f, 1.5f), flakeAt = Range(0.25f, 0.75f);
+            bool flakeLeft = random.Next(2) == 0;
+            if (i > 0)
+            {
+                Triangle(0, left, right, nextRight, normal, inside);
+                Triangle(0, left, nextRight, nextLeft, normal, inside);
+                Wall(left, nextLeft, deep, nextDeep, side);
+                Wall(right, nextRight, deep, nextDeep, -side);
+
+                // A flake broken off the edge.
+                Vector3 a = flakeLeft ? left : right, b = flakeLeft ? nextLeft : nextRight;
+                Vector3 tip = Vector3.Lerp(a, b, flakeAt) + side * ((flakeLeft ? -1f : 1f) * open * flake);
+                Triangle(2, a, b, tip, normal, inside * 0.85f);
+            }
+            left = nextLeft;
+            right = nextRight;
+            deep = nextDeep;
+
+            if (forks && i == forkAt && i < last)
+            {
+                Vector3 branch = Quaternion.AngleAxis((flakeLeft ? -1f : 1f) * Range(35f, 60f), normal) * direction;
+                Crack(crater, random, points[i], branch, length * 0.45f, open * 1.3f, 2, false);
+            }
+        }
+
+        void Wall(Vector3 a, Vector3 b, Vector3 deepA, Vector3 deepB, Vector3 inward)
+        {
+            Triangle(1, a, b, deepA, inward + normal * 0.3f, top, top, bottom);
+            Triangle(1, b, deepB, deepA, inward + normal * 0.3f, top, bottom, bottom);
+        }
+    }
+
     // Adds a flat-shaded triangle that faces outward.
-    void Triangle(int part, Vector3 a, Vector3 b, Vector3 c, Vector3 outward, Color color)
+    void Triangle(int part, Vector3 a, Vector3 b, Vector3 c, Vector3 outward, Color color) =>
+        Triangle(part, a, b, c, outward, color, color, color);
+
+    void Triangle(int part, Vector3 a, Vector3 b, Vector3 c, Vector3 outward, Color colorA, Color colorB, Color colorC)
     {
         Vector3 normal = Vector3.Cross(b - a, c - a);
         if (Vector3.Dot(normal, outward) < 0f)
         {
             (b, c) = (c, b);
+            (colorB, colorC) = (colorC, colorB);
             normal = -normal;
         }
         normal.Normalize();
-        foreach (Vector3 vertex in new[] { a, b, c })
+        Corner(a, colorA);
+        Corner(b, colorB);
+        Corner(c, colorC);
+
+        void Corner(Vector3 vertex, Color color)
         {
             triangles[part].Add(vertices.Count);
             vertices.Add(vertex);
@@ -248,13 +325,17 @@ public class ImpactCraters : MonoBehaviour
     }
 
     // Moves a local point onto the surface, along the direction the dent faces.
-    Vector3 Project(Crater crater, Vector3 point, out bool onSurface)
+    Vector3 Project(Crater crater, Vector3 point, out bool onSurface) => Project(crater, point, out onSurface, out _);
+
+    Vector3 Project(Crater crater, Vector3 point, out bool onSurface, out Vector3 surfaceNormal)
     {
+        surfaceNormal = crater.normal;
         float distance = Vector3.ProjectOnPlane(point - crater.center, crater.normal).magnitude;
         float slope = 0.03f + distance * 0.7f; // anything deeper is a gap between pieces or another face
         Vector3 flat = crater.center + Vector3.ProjectOnPlane(point - crater.center, crater.normal);
-        onSurface = FindSurface(transform.TransformPoint(flat + crater.normal * 0.4f), -transform.TransformDirection(crater.normal), out Vector3 surface, out _);
+        onSurface = FindSurface(transform.TransformPoint(flat + crater.normal * 0.4f), -transform.TransformDirection(crater.normal), out Vector3 surface, out Vector3 worldNormal);
         if (!onSurface) return flat;
+        surfaceNormal = transform.InverseTransformDirection(worldNormal);
 
         float height = Vector3.Dot(transform.InverseTransformPoint(surface) - crater.center, crater.normal);
         onSurface = height > -slope - 0.1f;

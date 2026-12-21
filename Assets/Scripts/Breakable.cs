@@ -27,6 +27,9 @@ public class Breakable : MonoBehaviour
     [Tooltip("How far pieces twist when the object is nearly broken (degrees).")]
     [SerializeField] float maxCrackTwist = 2.5f;
 
+    [Tooltip("How bright the inside looks through the gaps while the object stands. Dark gaps read as deep cracks.")]
+    [SerializeField, Range(0f, 1f)] float gapBrightness = 0.08f;
+
     [Header("Hit shake")]
     [SerializeField] float shakeDistance = 0.03f;
     [SerializeField] float shakeTime = 0.2f;
@@ -55,6 +58,8 @@ public class Breakable : MonoBehaviour
 
     /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
     public bool CanBeHit { get; set; } = true;
+
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
     ImpactCraters craters;
     Rigidbody[] pieces;
@@ -115,7 +120,26 @@ public class Breakable : MonoBehaviour
             pieceRestPositions[i] = pieces[i].transform.localPosition;
             pieceRestRotations[i] = pieces[i].transform.localRotation;
         }
+        DarkenGaps(true);
         intactModel.enabled = false;
+    }
+
+    // The inside faces are the ones with a material the intact model does not have.
+    void DarkenGaps(bool dark)
+    {
+        Material[] outside = intactModel.sharedMaterials;
+        var block = new MaterialPropertyBlock();
+        foreach (Rigidbody piece in pieces)
+        {
+            Renderer view = piece.GetComponent<Renderer>();
+            Material[] materials = view.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (Array.IndexOf(outside, materials[i]) >= 0) continue;
+                if (dark) block.SetColor(BaseColorId, materials[i].GetColor(BaseColorId) * gapBrightness);
+                view.SetPropertyBlock(dark ? block : null, i);
+            }
+        }
     }
 
     void SpreadCracks(float damageFraction)
@@ -147,6 +171,7 @@ public class Breakable : MonoBehaviour
         transform.localPosition = restPosition;
         solidCollider.enabled = false;
         if (craters != null) craters.Clear();
+        DarkenGaps(false);
 
         foreach (Rigidbody piece in pieces)
         {
