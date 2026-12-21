@@ -29,3 +29,6 @@
 *.unitypackage
 sysinfo.txt
 crashlytics-build.properties
+
+# Blender backups
+*.blend[0-9]*
