@@ -26,11 +26,18 @@ public class SkillHits : MonoBehaviour
         public float radius = 0.1f;
         [Tooltip("Speed given to the pieces when this strike breaks something (m/s).")]
         public float pushSpeed = 4f;
+        [Tooltip("Radius of the dent it leaves at level 1 (meters).")]
+        public float dentRadius = 0.08f;
+        [Tooltip("Depth of that dent (meters).")]
+        public float dentDepth = 0.04f;
     }
 
-    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1.65f, contactDistance = 0.75f, step = 0.523f, height = 1.42f, radius = 0.08f, pushSpeed = 5f };
-    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.5f, contactDistance = 1.265f, height = 1.23f, radius = 0.12f, pushSpeed = 7f };
-    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.65f, contactDistance = 0.85f, step = 0.416f, lunge = true, height = 1.35f, radius = 0.2f, pushSpeed = 8f };
+    [SerializeField] Strike punch = new Strike { damage = 30f, reach = 1.65f, contactDistance = 0.75f, step = 0.523f, height = 1.42f, radius = 0.08f, pushSpeed = 5f, dentRadius = 0.075f, dentDepth = 0.04f };
+    [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.5f, contactDistance = 1.265f, height = 1.23f, radius = 0.12f, pushSpeed = 7f, dentRadius = 0.12f, dentDepth = 0.055f };
+    [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.65f, contactDistance = 0.85f, step = 0.416f, lunge = true, height = 1.35f, radius = 0.2f, pushSpeed = 8f, dentRadius = 0.19f, dentDepth = 0.035f };
+
+    [Tooltip("How much bigger dents get with each level.")]
+    [SerializeField] float dentPerLevel = 0.18f;
 
     [Header("Hit stop")]
     [Tooltip("Seconds the strike freezes on contact at level 1, and how much each level adds.")]
@@ -84,7 +91,8 @@ public class SkillHits : MonoBehaviour
         float damage = strike.damage * levels.DamageMultiplier(skill);
         int level = levels.LevelOf(skill);
         levels.AddMastery(skill, damage); // before the hit, so the breaking strike counts too
-        target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed);
+        float dentScale = 1f + dentPerLevel * (level - 1);
+        target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed, strike.dentRadius * dentScale, strike.dentDepth * dentScale);
         skills.HitStop(hitStop + hitStopPerLevel * (level - 1));
     }
 

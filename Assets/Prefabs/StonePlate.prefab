@@ -58,18 +58,63 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 11126b6242303674fb282e77b280cc24, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 533961826562443873}
+      addedObject: {fileID: 5917482197411278044}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 11126b6242303674fb282e77b280cc24, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5917482197411278044}
+      addedObject: {fileID: 2843776178477344217}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 11126b6242303674fb282e77b280cc24, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3263630196459814138}
   m_SourcePrefab: {fileID: 100100000, guid: 11126b6242303674fb282e77b280cc24, type: 3}
 --- !u!1 &7637775051954513378 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 11126b6242303674fb282e77b280cc24, type: 3}
   m_PrefabInstance: {fileID: 7295754570282293427}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &533961826562443873
-BoxCollider:
+--- !u!114 &5917482197411278044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7637775051954513378}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feccda3d00c49846859ed2a04dc36e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Breakable
+  maxHealth: 400
+  intactModel: {fileID: 8286112596994114615}
+  solidCollider: {fileID: 3263630196459814138}
+  piecesPrefab: {fileID: 2870991495624102563, guid: d0852b29dbae4be49a120181f51693f6, type: 3}
+  frontDepth: 0.07500076
+  maxCrackShift: 0.012
+  maxCrackTwist: 2
+  shakeDistance: 0.02
+  shakeTime: 0.2
+  pushRadius: 0.8
+  minPush: 0.3
+  piecesLifetime: 10
+--- !u!114 &2843776178477344217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7637775051954513378}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab674efa363729f4998a9db0dbb0b68b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactCraters
+  material: {fileID: 2100000, guid: 3d1ade6231dc0d24492004640fb6d826, type: 2}
+  insideColor: {r: 0.80784315, g: 0.80784315, b: 0.8156863, a: 1}
+  splinters: 0
+  maxRadius: 0.3
+  maxDepth: 0.07
+  growth: 1.1
+--- !u!64 &3263630196459814138
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -86,33 +131,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.2, y: 1.8, z: 0.15}
-  m_Center: {x: 0, y: 0.9, z: 0}
---- !u!114 &5917482197411278044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7637775051954513378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6feccda3d00c49846859ed2a04dc36e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Breakable
-  maxHealth: 400
-  intactModel: {fileID: 8286112596994114615}
-  solidCollider: {fileID: 533961826562443873}
-  piecesPrefab: {fileID: 2870991495624102563, guid: d0852b29dbae4be49a120181f51693f6, type: 3}
-  frontDepth: 0.07500076
-  maxCrackShift: 0.012
-  maxCrackTwist: 2
-  shakeDistance: 0.02
-  shakeTime: 0.2
-  pushRadius: 0.8
-  minPush: 0.3
-  piecesLifetime: 10
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5594576533013035512, guid: 11126b6242303674fb282e77b280cc24, type: 3}
 --- !u!23 &8286112596994114615 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 11126b6242303674fb282e77b280cc24, type: 3}
