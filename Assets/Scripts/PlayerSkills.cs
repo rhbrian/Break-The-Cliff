@@ -33,6 +33,10 @@ public class PlayerSkills : MonoBehaviour
     // ...and the foot touches down this long after they start.
     const float KickFootDownTime = 5f / 30f;
 
+    // The PunchCombo clips start while the last punch is still held out, this long after its impact.
+    const float PunchHeldFrom = 2f / 30f;
+    const float PunchHeldUntil = 4.5f / 30f;
+
     enum Side { None, Left, Right }
     static readonly int MovingId = Animator.StringToHash("Moving");
 
@@ -53,6 +57,9 @@ public class PlayerSkills : MonoBehaviour
     /// <summary>Seconds of the current skill's clip that were skipped, to join it to the kick before it.</summary>
     public float StartOffset { get; private set; }
 
+    /// <summary>True for a punch that follows another one without stepping back in between.</summary>
+    public bool KeepsGround { get; private set; }
+
     public float BlendTime => blendTime;
 
     /// <summary>Length of the current skill in seconds.</summary>
@@ -67,6 +74,7 @@ public class PlayerSkills : MonoBehaviour
     Side kickedWith; // the leg of the latest kick, until the player steps back
     Side punchedWith; // the hand of the latest punch, while the other one can follow
     string kickState;
+    string punchState;
     SkillType? queued;
     float resetUntil;
 
@@ -96,12 +104,26 @@ public class PlayerSkills : MonoBehaviour
         // If a long frame made the Animator skip the impact event, land the hit anyway.
         if (pendingImpact.HasValue && Time.time >= impactDeadline) Land(pendingImpact.Value);
 
-        if (!IsBusy) FollowUp();
+        if (!IsBusy || queued == SkillType.Punch && PunchIsHeld) FollowUp();
 
         if (!view.HasControl) return;
         if (punch.WasPressedThisFrame()) TryUse(SkillType.Punch);
         else if (kick.WasPressedThisFrame()) TryUse(SkillType.Kick);
         else if (palm.WasPressedThisFrame()) TryUse(SkillType.Palm);
+    }
+
+    // Time left in the current clip. It plays faster after the freeze on contact.
+    float ClipTimeLeft => (busyUntil - Time.time) * animator.speed;
+
+    // The arm of the last punch is still straight, so the next punch can take over from there.
+    bool PunchIsHeld
+    {
+        get
+        {
+            if (punchedWith == Side.None || !IsBusy || pendingImpact.HasValue || animator.speed == 0f) return false;
+            float sinceImpact = SkillLength - ClipTimeLeft - TimeToImpact;
+            return sinceImpact >= PunchHeldFrom && sinceImpact <= PunchHeldUntil;
+        }
     }
 
     // Between skills: start a queued one, or let the combo end.
@@ -133,20 +155,22 @@ public class PlayerSkills : MonoBehaviour
     }
 
     /// <summary>
-    /// Starts a skill unless another one is still playing. Pressing the same skill again after it has hit queues it,
-    /// and a punch in the last moments of a kick starts right away.
+    /// Starts a skill unless another one is still playing. A punch pressed during a punch, or a kick pressed after a kick
+    /// has hit, is queued. A punch in the last moments of a kick starts right away.
     /// </summary>
     public bool TryUse(SkillType skill)
     {
         bool lateInKick = kickedWith != Side.None && busyUntil - Time.time <= PunchFromKickTime;
-        if (IsBusy && !(skill == SkillType.Punch && lateInKick))
+        bool nextInCombo = queued == SkillType.Punch && skill == SkillType.Punch && PunchIsHeld;
+        if (IsBusy && !nextInCombo && !(skill == SkillType.Punch && lateInKick))
         {
-            bool repeats = skill == SkillType.Kick ? kickedWith != Side.None : skill == SkillType.Punch && punchedWith != Side.None;
-            if (repeats && !pendingImpact.HasValue) queued = skill;
+            if (skill == SkillType.Punch && punchedWith != Side.None) queued = skill;
+            if (skill == SkillType.Kick && kickedWith != Side.None && !pendingImpact.HasValue) queued = skill;
             return false;
         }
 
         string state = PickState(skill);
+        punchState = skill == SkillType.Punch ? state : null;
         queued = null;
         resetUntil = 0f;
         if (pendingImpact.HasValue) Land(pendingImpact.Value);
@@ -166,6 +190,7 @@ public class PlayerSkills : MonoBehaviour
     string PickState(SkillType skill)
     {
         Side lastKick = kickedWith, lastPunch = punchedWith;
+        KeepsGround = skill == SkillType.Punch && PunchIsHeld;
         kickedWith = punchedWith = Side.None;
         StartOffset = 0f;
 
@@ -180,13 +205,15 @@ public class PlayerSkills : MonoBehaviour
         if (lastKick == Side.None)
         {
             punchedWith = lastPunch == Side.Right ? Side.Left : Side.Right;
-            return punchedWith == Side.Left ? "PunchLeft" : "Punch";
+            if (!KeepsGround) return punchedWith == Side.Left ? "PunchLeft" : "Punch";
+            if (punchedWith == Side.Right) return "PunchComboRight";
+            // After a left kick the rear foot stands further forward.
+            return punchState == "PunchFromKickLeft" || punchState == "PunchFromLandingLeft" ? "PunchComboLeftFromKick" : "PunchComboLeft";
         }
 
         // The kicking foot becomes the front foot, so the fist on the other side strikes.
         punchedWith = lastKick == Side.Right ? Side.Left : Side.Right;
-        float kickLeft = (busyUntil - Time.time) * animator.speed;
-        float elapsed = PunchFromKickTime - kickLeft;
+        float elapsed = PunchFromKickTime - ClipTimeLeft;
         if (elapsed >= KickFootDownTime) return "PunchFromLanding" + lastKick;
         StartOffset = Mathf.Max(0f, elapsed);
         return "PunchFrom" + kickState;

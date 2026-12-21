@@ -63,7 +63,7 @@ public class SkillHits : MonoBehaviour
     void LineUp(SkillType skill)
     {
         Strike strike = Get(skill);
-        float step = strike.step;
+        float step = skills.KeepsGround ? 0f : strike.step;
         if (FindTarget(strike, out RaycastHit hit) != null)
             step = Vector3.Dot(hit.point - transform.position, transform.forward) - strike.contactDistance;
         movement.StepIn(transform.forward * step, skills.TimeToImpact, skills.SkillLength, strike.lunge,
