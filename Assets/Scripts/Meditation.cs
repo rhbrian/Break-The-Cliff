@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Lets the player sit down cross-legged in the center of the pavilion to level up skills, and stand up again to train.
+/// Lets the player sit down cross-legged in the center of the pavilion, and stand up again to train.
 /// </summary>
 [RequireComponent(typeof(PlayerSkills), typeof(PlayerMovement), typeof(FirstPersonLook))]
 public class Meditation : MonoBehaviour

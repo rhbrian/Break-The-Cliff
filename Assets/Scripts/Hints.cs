@@ -1,25 +1,38 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>A line of help: why a strike did nothing, when to go and meditate, and how to start.</summary>
+/// <summary>A line of help: why a strike did nothing, when a skill levels up, and how to meditate.</summary>
 public class Hints : MonoBehaviour
 {
     [SerializeField] Text label;
     [SerializeField] SkillHits hits;
     [SerializeField] SkillLevels levels;
     [SerializeField] Meditation meditation;
-    [Tooltip("Seconds a message about a strike stays.")]
+    [Tooltip("Seconds a message about a skill stays.")]
     [SerializeField] float messageTime = 2.5f;
 
     string message;
     float messageUntil;
 
-    void OnEnable() => hits.TooWeak += OnTooWeak;
-    void OnDisable() => hits.TooWeak -= OnTooWeak;
-
-    void OnTooWeak(SkillType skill, int neededLevel)
+    void OnEnable()
     {
-        message = $"{SkillLevels.NameOf(skill)} is too weak. It needs level {neededLevel}.";
+        hits.TooWeak += OnTooWeak;
+        levels.LeveledUp += OnLeveledUp;
+    }
+
+    void OnDisable()
+    {
+        hits.TooWeak -= OnTooWeak;
+        levels.LeveledUp -= OnLeveledUp;
+    }
+
+    void OnTooWeak(SkillType skill) => Show($"{SkillLevels.NameOf(skill)} is too weak for this. You need more ki.");
+
+    void OnLeveledUp(SkillType skill, int level) => Show($"{SkillLevels.NameOf(skill)} reached level {level}. It is faster and more precise.");
+
+    void Show(string text)
+    {
+        message = text;
         messageUntil = Time.time + messageTime;
     }
 
@@ -30,15 +43,7 @@ public class Hints : MonoBehaviour
         {
             if (Time.time < messageUntil) text = message;
             else if (meditation.InReach) text = "Press E to meditate";
-            else if (AnyReady()) text = "A skill is ready to level up. Return to the center of the pavilion.";
         }
         if (label.text != text) label.text = text;
-    }
-
-    bool AnyReady()
-    {
-        for (int i = 0; i < 3; i++)
-            if (levels.IsReady((SkillType)i)) return true;
-        return false;
     }
 }

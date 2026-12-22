@@ -551,6 +551,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4621992646115632151}
+    - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3509880021598642160}
+    - targetCorrespondingSourceObject: {fileID: 7082055242900605253, guid: cfc530887b392114e80b9381fe950325, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8728590567698193112}
   m_SourcePrefab: {fileID: 100100000, guid: cfc530887b392114e80b9381fe950325, type: 3}
 --- !u!4 &59626446115886247 stripped
 Transform:
@@ -877,9 +883,10 @@ MonoBehaviour:
     pushSpeed: 8
     dentRadius: 0.19
     dentDepth: 0.035
-  dentPerLevel: 0.18
+  dentPerDoubling: 0.18
   hitStop: 0.05
-  hitStopPerLevel: 0.01
+  hitStopPerDoubling: 0.01
+  criticalHitStop: 0.05
 --- !u!114 &2015854933136135361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -899,14 +906,12 @@ MonoBehaviour:
   - {r: 0.6, g: 0.15, b: 1, a: 1}
   - {r: 1, g: 0.1, b: 0.08, a: 1}
   - {r: 1, g: 0.72, b: 0.1, a: 1}
-  damageGrowth: 2
-  masteryPerDamage: 1
-  masteryToNextLevel:
-  - 100
-  - 300
-  - 700
-  - 3000
-  - 6000
+  hitsToNextLevel: 0a000000190000003200000064000000c8000000i
+  speed: {x: 1, y: 1.3}
+  criticalChance: {x: 0.05, y: 0.3}
+  glancingChance: {x: 0.25, y: 0}
+  criticalDamage: 2
+  glancingDamage: 0.6
 --- !u!114 &7372511558558801674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1157,6 +1162,41 @@ MonoBehaviour:
   blendTime: 0.15
   sitDownTime: 1.1333333
   standUpTime: 1.1333333
+--- !u!114 &3509880021598642160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6290247793126833953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 637754c16a777cd40adec5560b7c3ee0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ki
+  years: 0
+  powerAtOneYear: 3.3333333
+  powerPerTenfold: 2
+--- !u!114 &8728590567698193112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6290247793126833953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df5a81d3414ac4545942f30369df7a7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiTestKey
+  steps:
+  - 0.01923077
+  - 0.083333336
+  - 1
+  - 10
+  - 30
+  - 100
+  - 1000
 --- !u!4 &6385626270476161426 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7898678161081673718, guid: cfc530887b392114e80b9381fe950325, type: 3}

@@ -17,8 +17,9 @@ public enum SkillType
 /// from Animator states with the same name plus "Mirror".
 /// A kick lands on the kicking foot and so changes the stance, and so does a punch after a punch, which steps through
 /// with the rear foot. The next skill starts from that stance. When none follows, the player steps back to left forward.
+/// Skills with more practice play faster.
 /// </summary>
-[RequireComponent(typeof(Animator), typeof(FirstPersonLook))]
+[RequireComponent(typeof(Animator), typeof(FirstPersonLook), typeof(SkillLevels))]
 public class PlayerSkills : MonoBehaviour
 {
     [SerializeField] InputAction punch = new InputAction("Punch", InputActionType.Button, "<Mouse>/leftButton");
@@ -57,22 +58,25 @@ public class PlayerSkills : MonoBehaviour
     /// <summary>True during a skill, and until the player is back in the left-forward guard.</summary>
     public bool OutOfGuard => IsBusy || landed || RightForward || Time.time < resetUntil;
 
-    /// <summary>Seconds from the start of the current skill's clip until it lands.</summary>
-    public float TimeToImpact { get; private set; }
+    /// <summary>Seconds from the start of the current skill's clip until it lands, at the speed it plays.</summary>
+    public float TimeToImpact => clipImpact / speed;
 
     /// <summary>Seconds of the current skill's clip that were skipped, to join it to the kick before it.</summary>
-    public float StartOffset { get; private set; }
+    public float StartOffset => clipOffset / speed;
 
     /// <summary>True for a punch that follows another one without stepping back in between.</summary>
     public bool KeepsGround { get; private set; }
 
     public float BlendTime => blendTime;
 
-    /// <summary>Length of the current skill in seconds.</summary>
-    public float SkillLength { get; private set; }
+    /// <summary>Length of the current skill in seconds, at the speed it plays.</summary>
+    public float SkillLength => clipLength / speed;
 
     Animator animator;
     FirstPersonLook view;
+    SkillLevels levels;
+    float speed = 1f; // of the current skill
+    float clipLength, clipImpact, clipOffset; // in seconds of the clip, whatever its speed
     float busyUntil;
     float impactDeadline;
     Coroutine hitStop;
@@ -87,6 +91,7 @@ public class PlayerSkills : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         view = GetComponent<FirstPersonLook>();
+        levels = GetComponent<SkillLevels>();
     }
 
     void OnEnable()
@@ -109,6 +114,7 @@ public class PlayerSkills : MonoBehaviour
         // If a long frame made the Animator skip the impact event, land the hit anyway.
         if (pendingImpact.HasValue && Time.time >= impactDeadline) Land(pendingImpact.Value);
 
+        if (!IsBusy && hitStop == null) animator.speed = 1f;
         if (!IsBusy || queued == SkillType.Punch && PunchIsHeld) FollowUp();
 
         if (!view.HasControl) return;
@@ -126,7 +132,7 @@ public class PlayerSkills : MonoBehaviour
         get
         {
             if (last != SkillType.Punch || !IsBusy || pendingImpact.HasValue || animator.speed == 0f) return false;
-            float sinceImpact = SkillLength - ClipTimeLeft - TimeToImpact;
+            float sinceImpact = clipLength - ClipTimeLeft - clipImpact;
             return sinceImpact >= PunchHeldFrom && sinceImpact <= PunchHeldUntil;
         }
     }
@@ -171,7 +177,7 @@ public class PlayerSkills : MonoBehaviour
     /// </summary>
     public bool TryUse(SkillType skill)
     {
-        bool lateInKick = last == SkillType.Kick && busyUntil - Time.time <= PunchFromKickTime;
+        bool lateInKick = last == SkillType.Kick && (busyUntil - Time.time) * speed <= PunchFromKickTime;
         bool nextInCombo = queued == SkillType.Punch && skill == SkillType.Punch && PunchIsHeld;
         if (IsBusy && !nextInCombo && !(skill == SkillType.Punch && lateInKick))
         {
@@ -188,13 +194,15 @@ public class PlayerSkills : MonoBehaviour
         resetUntil = 0f;
         if (pendingImpact.HasValue) Land(pendingImpact.Value);
         AnimationClip clip = FindClip(lastClip);
-        SkillLength = clip.length;
-        busyUntil = Time.time + clip.length - StartOffset;
-        TimeToImpact = clip.events.Length > 0 ? clip.events[0].time : 0f;
+        speed = levels.SpeedOf(skill);
+        clipLength = clip.length;
+        clipImpact = clip.events.Length > 0 ? clip.events[0].time : 0f;
+        busyUntil = Time.time + SkillLength - StartOffset;
         impactDeadline = Time.time + TimeToImpact - StartOffset + 0.1f;
         EndHitStop();
+        animator.speed = speed;
         pendingImpact = skill;
-        animator.CrossFadeInFixedTime(mirrored ? lastClip + "Mirror" : lastClip, blendTime, 0, StartOffset);
+        animator.CrossFadeInFixedTime(mirrored ? lastClip + "Mirror" : lastClip, blendTime, 0, clipOffset);
         SkillStarted?.Invoke(skill);
         return true;
     }
@@ -206,7 +214,7 @@ public class PlayerSkills : MonoBehaviour
         bool fromLanding = landed;
         KeepsGround = skill == SkillType.Punch && PunchIsHeld;
         landed = skill == SkillType.Kick;
-        StartOffset = 0f;
+        clipOffset = 0f;
 
         if (skill == SkillType.Kick)
         {
@@ -220,7 +228,7 @@ public class PlayerSkills : MonoBehaviour
             // The kick's step down is the step into the punch.
             float elapsed = PunchFromKickTime - ClipTimeLeft;
             if (elapsed >= KickFootDownTime) return "PunchFromLandingLeft";
-            StartOffset = Mathf.Max(0f, elapsed);
+            clipOffset = Mathf.Max(0f, elapsed);
             return "PunchFromKickLeft";
         }
         if (last != SkillType.Punch) return "Punch";
@@ -260,9 +268,9 @@ public class PlayerSkills : MonoBehaviour
     {
         animator.speed = 0f;
         yield return new WaitForSeconds(duration);
-        animator.speed = remaining / (remaining - duration);
+        animator.speed = speed * remaining / (remaining - duration);
         yield return new WaitForSeconds(remaining - duration);
-        animator.speed = 1f;
+        animator.speed = speed;
         hitStop = null;
     }
 

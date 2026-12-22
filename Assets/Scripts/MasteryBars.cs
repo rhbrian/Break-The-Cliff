@@ -31,12 +31,10 @@ public class MasteryBars : MonoBehaviour
         for (int i = 0; i < bars.Length; i++)
         {
             var skill = (SkillType)i;
-            float needed = levels.MasteryNeeded(skill);
-            float progress = needed > 0f ? levels.MasteryOf(skill) / needed : 1f;
             bars[i].label.text = $"{SkillLevels.NameOf(skill)}   Lv {levels.LevelOf(skill)}";
-            bars[i].amount.text = needed <= 0f ? "MAX" : levels.IsReady(skill) ? "FULL" : $"{levels.MasteryOf(skill):0} / {needed:0}";
+            bars[i].amount.text = levels.CanUpgrade(skill) ? $"{levels.PracticeOf(skill)} / {levels.PracticeNeeded(skill)}" : "MAX";
             bars[i].fill.color = levels.ColorOf(skill);
-            bars[i].fill.rectTransform.anchorMax = new Vector2(progress, 1f);
+            bars[i].fill.rectTransform.anchorMax = new Vector2(levels.ProgressOf(skill), 1f);
         }
     }
 }

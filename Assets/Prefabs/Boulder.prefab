@@ -106,7 +106,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Breakable
   maxHealth: 1000
-  requiredLevel: 3
   returns: 1
   intactModel: {fileID: 1539354292203166625}
   solidCollider: {fileID: 1463221775990826659}

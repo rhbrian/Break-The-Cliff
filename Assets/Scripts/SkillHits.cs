@@ -3,9 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Lines the player up with the breakable object in front of them when a skill starts,
-/// then damages it when the skill lands and raises that skill's mastery.
+/// then damages it when the skill lands. Ki sets how hard it hits, and practice how well it lands.
 /// </summary>
-[RequireComponent(typeof(PlayerSkills), typeof(SkillLevels), typeof(PlayerMovement))]
+[RequireComponent(typeof(PlayerSkills), typeof(SkillLevels), typeof(PlayerMovement)), RequireComponent(typeof(Ki))]
 public class SkillHits : MonoBehaviour
 {
     [Serializable]
@@ -26,7 +26,7 @@ public class SkillHits : MonoBehaviour
         public float radius = 0.1f;
         [Tooltip("Speed given to the pieces when this strike breaks something (m/s).")]
         public float pushSpeed = 4f;
-        [Tooltip("Radius of the dent it leaves at level 1 (meters).")]
+        [Tooltip("Radius of the dent it leaves without any ki (meters).")]
         public float dentRadius = 0.08f;
         [Tooltip("Depth of that dent (meters).")]
         public float dentDepth = 0.04f;
@@ -36,28 +36,34 @@ public class SkillHits : MonoBehaviour
     [SerializeField] Strike kick = new Strike { damage = 40f, reach = 1.5f, contactDistance = 1.265f, height = 1.23f, radius = 0.12f, pushSpeed = 7f, dentRadius = 0.12f, dentDepth = 0.055f };
     [SerializeField] Strike palm = new Strike { damage = 50f, reach = 1.65f, contactDistance = 0.85f, step = 0.416f, lunge = true, height = 1.35f, radius = 0.2f, pushSpeed = 8f, dentRadius = 0.19f, dentDepth = 0.035f };
 
-    [Tooltip("How much bigger dents get with each level.")]
-    [SerializeField] float dentPerLevel = 0.18f;
+    [Tooltip("How much bigger dents get each time ki doubles the power.")]
+    [SerializeField] float dentPerDoubling = 0.18f;
 
     [Header("Hit stop")]
-    [Tooltip("Seconds the strike freezes on contact at level 1, and how much each level adds.")]
+    [Tooltip("Seconds the strike freezes on contact, how much each doubling of the power adds, and a critical hit.")]
     [SerializeField] float hitStop = 0.05f;
-    [SerializeField] float hitStopPerLevel = 0.01f;
+    [SerializeField] float hitStopPerDoubling = 0.01f;
+    [SerializeField] float criticalHitStop = 0.05f;
 
-    /// <summary>Raised when a strike lands on something that needs a higher level, with that level.</summary>
-    public event Action<SkillType, int> TooWeak;
+    /// <summary>Raised when a strike lands but is too weak to do any damage.</summary>
+    public event Action<SkillType> TooWeak;
+
+    /// <summary>Raised when a strike does damage, with the amount and how well it landed.</summary>
+    public event Action<SkillType, float, HitQuality> Landed;
 
     /// <summary>The last object that took damage.</summary>
     public Breakable LastTarget { get; private set; }
 
     PlayerSkills skills;
     SkillLevels levels;
+    Ki ki;
     PlayerMovement movement;
 
     void Awake()
     {
         skills = GetComponent<PlayerSkills>();
         levels = GetComponent<SkillLevels>();
+        ki = GetComponent<Ki>();
         movement = GetComponent<PlayerMovement>();
     }
 
@@ -94,20 +100,22 @@ public class SkillHits : MonoBehaviour
             return;
         }
 
-        float damage = strike.damage * levels.DamageMultiplier(skill);
-        int level = levels.LevelOf(skill);
-        if (level < target.RequiredLevel)
+        float fullDamage = strike.damage * ki.Power;
+        HitQuality quality = levels.QualityOf(skill, UnityEngine.Random.value);
+        levels.AddPractice(skill); // a strike that does nothing is still practice
+        if (fullDamage < target.MinDamage) // luck makes no difference here
         {
             skills.HitStop(hitStop);
-            TooWeak?.Invoke(skill, target.RequiredLevel);
+            TooWeak?.Invoke(skill);
             return;
         }
 
         LastTarget = target;
-        levels.AddMastery(skill, damage); // before the hit, so the breaking strike counts too
-        float dentScale = 1f + dentPerLevel * (level - 1);
+        float damage = fullDamage * levels.DamageOf(quality);
+        float dentScale = 1f + dentPerDoubling * ki.Doublings;
+        Landed?.Invoke(skill, damage, quality);
         target.TakeHit(damage, hit.point, transform.forward, strike.pushSpeed, strike.dentRadius * dentScale, strike.dentDepth * dentScale);
-        skills.HitStop(hitStop + hitStopPerLevel * (level - 1));
+        skills.HitStop(hitStop + hitStopPerDoubling * ki.Doublings + (quality == HitQuality.Critical ? criticalHitStop : 0f));
     }
 
     Breakable FindTarget(Strike strike, out RaycastHit hit)
