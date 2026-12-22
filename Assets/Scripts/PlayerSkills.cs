@@ -24,7 +24,8 @@ public class PlayerSkills : MonoBehaviour
 {
     [SerializeField] InputAction punch = new InputAction("Punch", InputActionType.Button, "<Mouse>/leftButton");
     [SerializeField] InputAction kick = new InputAction("Kick", InputActionType.Button, "<Mouse>/rightButton");
-    [SerializeField] InputAction palm = new InputAction("Palm", InputActionType.Button, "<Keyboard>/space");
+    [Tooltip("Has no key for now: Space is for jumping.")]
+    [SerializeField] InputAction palm = new InputAction("Palm", InputActionType.Button);
     [Tooltip("Seconds to blend from the guard stance into a skill.")]
     [SerializeField] float blendTime = 0.05f;
     [Tooltip("Seconds after a skill ends in which the next one continues from the same stance.")]
