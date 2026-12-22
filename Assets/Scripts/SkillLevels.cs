@@ -1,14 +1,21 @@
 using System;
 using UnityEngine;
 
+/// <summary>How well a strike landed.</summary>
+public enum HitQuality
+{
+    Glancing,
+    Full,
+    Critical
+}
+
 /// <summary>
-/// Tracks the mastery of each skill. Hitting breakable objects raises the mastery of the skill used,
-/// by the damage it dealt, until its bar is full. Then the player can level it up by meditating.
-/// Each level brings a new color and multiplies the damage.
+/// Tracks the practice of each skill. Every strike that lands on a breakable object counts, and with enough of them
+/// the skill levels up. A higher level makes the skill faster and more precise. How hard it hits comes from <see cref="Ki"/>.
 /// </summary>
 public class SkillLevels : MonoBehaviour
 {
-    [Tooltip("Aura and impact-line color for each level, starting at level 1. The number of colors is the highest level.")]
+    [Tooltip("Wind and impact-line color for each level, starting at level 1. The number of colors is the highest level.")]
     [SerializeField] Color[] levelColors =
     {
         new Color(1f, 1f, 1f),          // 1 white
@@ -18,53 +25,82 @@ public class SkillLevels : MonoBehaviour
         new Color(1f, 0.1f, 0.08f),     // 5 red
         new Color(1f, 0.72f, 0.1f)      // 6 gold
     };
-    [Tooltip("Damage is multiplied by this at every level. 2 doubles it each time.")]
-    [SerializeField] float damageGrowth = 2f;
-    [Tooltip("Mastery gained for each point of damage.")]
-    [SerializeField] float masteryPerDamage = 1f;
-    [Tooltip("Mastery needed to go from each level to the next, starting with level 1 to 2.")]
-    [SerializeField] float[] masteryToNextLevel = { 100f, 300f, 700f, 3000f, 6000f };
+    [Tooltip("Strikes that have to land to go from each level to the next, starting with level 1 to 2.")]
+    [SerializeField] int[] hitsToNextLevel = { 10, 25, 50, 100, 200 };
+
+    [Header("At level 1 and at the highest level")]
+    [Tooltip("Speed of the skill's animation.")]
+    [SerializeField] Vector2 speed = new Vector2(1f, 1.3f);
+    [Tooltip("Chance that a strike does more than full damage.")]
+    [SerializeField] Vector2 criticalChance = new Vector2(0.05f, 0.3f);
+    [Tooltip("Chance that a strike only glances off and does part of its damage.")]
+    [SerializeField] Vector2 glancingChance = new Vector2(0.25f, 0f);
+
+    [Header("Damage")]
+    [SerializeField] float criticalDamage = 2f;
+    [SerializeField] float glancingDamage = 0.6f;
 
     static readonly string[] SkillNames = { "Straight Punch", "Front Kick", "Force Palm" };
 
-    /// <summary>Raised after a skill gains mastery or a level.</summary>
+    /// <summary>Raised after a skill gains practice or a level.</summary>
     public event Action Changed;
 
+    /// <summary>Raised after a skill reaches a new level.</summary>
+    public event Action<SkillType, int> LeveledUp;
+
     readonly int[] levels = { 1, 1, 1 };
-    readonly float[] mastery = new float[3];
+    readonly int[] practice = new int[3];
 
     public static string NameOf(SkillType skill) => SkillNames[(int)skill];
-    public int MaxLevel => Mathf.Min(levelColors.Length, masteryToNextLevel.Length + 1);
+    public int MaxLevel => Mathf.Min(levelColors.Length, hitsToNextLevel.Length + 1);
     public int LevelOf(SkillType skill) => levels[(int)skill];
     public bool CanUpgrade(SkillType skill) => LevelOf(skill) < MaxLevel;
     public Color ColorOf(SkillType skill) => ColorOfLevel(LevelOf(skill));
     public Color ColorOfLevel(int level) => levelColors[Mathf.Clamp(level, 1, MaxLevel) - 1];
-    public float DamageMultiplier(SkillType skill) => Mathf.Pow(damageGrowth, LevelOf(skill) - 1);
 
-    /// <summary>Mastery gained since the current level began.</summary>
-    public float MasteryOf(SkillType skill) => mastery[(int)skill];
+    public float SpeedOf(SkillType skill) => AtLevel(speed, skill);
+    public float CriticalChanceOf(SkillType skill) => AtLevel(criticalChance, skill);
+    public float GlancingChanceOf(SkillType skill) => AtLevel(glancingChance, skill);
 
-    /// <summary>Mastery needed for the next level, or 0 at the highest level.</summary>
-    public float MasteryNeeded(SkillType skill) => CanUpgrade(skill) ? masteryToNextLevel[LevelOf(skill) - 1] : 0f;
+    /// <summary>Strikes landed since the current level began.</summary>
+    public int PracticeOf(SkillType skill) => practice[(int)skill];
 
-    /// <summary>True when the bar is full and the skill can level up.</summary>
-    public bool IsReady(SkillType skill) => CanUpgrade(skill) && MasteryOf(skill) >= MasteryNeeded(skill);
+    /// <summary>Strikes needed for the next level, or 0 at the highest level.</summary>
+    public int PracticeNeeded(SkillType skill) => CanUpgrade(skill) ? hitsToNextLevel[LevelOf(skill) - 1] : 0;
 
-    /// <summary>Raises mastery by the damage of a hit, up to what the next level needs.</summary>
-    public void AddMastery(SkillType skill, float damage)
+    /// <summary>Progress to the next level, from 0 to 1. Always 1 at the highest level.</summary>
+    public float ProgressOf(SkillType skill) => CanUpgrade(skill) ? PracticeOf(skill) / (float)PracticeNeeded(skill) : 1f;
+
+    /// <summary>Decides how well a strike lands. Skills with more practice land better.</summary>
+    /// <param name="roll">A random number from 0 to 1.</param>
+    public HitQuality QualityOf(SkillType skill, float roll)
+    {
+        if (roll < CriticalChanceOf(skill)) return HitQuality.Critical;
+        return roll > 1f - GlancingChanceOf(skill) ? HitQuality.Glancing : HitQuality.Full;
+    }
+
+    public float DamageOf(HitQuality quality) => quality switch
+    {
+        HitQuality.Critical => criticalDamage,
+        HitQuality.Glancing => glancingDamage,
+        _ => 1f
+    };
+
+    /// <summary>Counts a strike that landed, and levels the skill up when there have been enough.</summary>
+    public void AddPractice(SkillType skill)
     {
         if (!CanUpgrade(skill)) return;
-        mastery[(int)skill] = Mathf.Min(mastery[(int)skill] + damage * masteryPerDamage, MasteryNeeded(skill));
+        int i = (int)skill;
+        practice[i]++;
+        bool leveledUp = practice[i] >= PracticeNeeded(skill);
+        if (leveledUp)
+        {
+            levels[i]++;
+            practice[i] = 0;
+        }
         Changed?.Invoke();
+        if (leveledUp) LeveledUp?.Invoke(skill, levels[i]);
     }
 
-    /// <summary>Raises a skill with a full bar by one level.</summary>
-    public bool LevelUp(SkillType skill)
-    {
-        if (!IsReady(skill)) return false;
-        levels[(int)skill]++;
-        mastery[(int)skill] = 0f;
-        Changed?.Invoke();
-        return true;
-    }
+    float AtLevel(Vector2 range, SkillType skill) => Mathf.Lerp(range.x, range.y, (LevelOf(skill) - 1f) / Mathf.Max(1, MaxLevel - 1));
 }

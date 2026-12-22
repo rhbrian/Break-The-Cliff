@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// One round icon per skill, in the color of its level. The ring around it fills with mastery, in the color of the next level.
+/// One round icon per skill, in the color of its level. The ring around it fills with practice, in the color of the next level.
 /// </summary>
 public class MasteryIcons : MonoBehaviour
 {
@@ -11,7 +11,7 @@ public class MasteryIcons : MonoBehaviour
     public class Icon
     {
         public Graphic picture;
-        [Tooltip("Radial image that fills up as mastery grows.")]
+        [Tooltip("Radial image that fills up as the skill is practiced.")]
         public Image ring;
         public Text level;
     }
@@ -21,8 +21,6 @@ public class MasteryIcons : MonoBehaviour
     [SerializeField] Icon[] icons;
     [Tooltip("How quickly a ring catches up. Higher is faster.")]
     [SerializeField] float speed = 9f;
-    [Tooltip("How much a full ring pulses, to show the skill can level up.")]
-    [SerializeField, Range(0f, 1f)] float readyPulse = 0.45f;
 
     void OnEnable()
     {
@@ -39,7 +37,7 @@ public class MasteryIcons : MonoBehaviour
             var skill = (SkillType)i;
             icons[i].picture.color = levels.ColorOf(skill);
             icons[i].level.text = levels.LevelOf(skill).ToString();
-            if (levels.MasteryOf(skill) == 0f) icons[i].ring.fillAmount = 0f; // start over after a level up
+            if (levels.PracticeOf(skill) == 0) icons[i].ring.fillAmount = 0f; // start over after a level up
         }
     }
 
@@ -48,14 +46,10 @@ public class MasteryIcons : MonoBehaviour
         for (int i = 0; i < icons.Length; i++)
         {
             var skill = (SkillType)i;
-            float needed = levels.MasteryNeeded(skill);
-            float progress = needed > 0f ? levels.MasteryOf(skill) / needed : 1f; // the highest level keeps a full ring
+            float progress = levels.ProgressOf(skill);
             Image ring = icons[i].ring;
             ring.fillAmount = Mathf.MoveTowards(Mathf.Lerp(ring.fillAmount, progress, 1f - Mathf.Exp(-speed * Time.deltaTime)), progress, 0.001f);
-
-            Color color = levels.ColorOfLevel(levels.LevelOf(skill) + 1);
-            if (levels.IsReady(skill)) color.a = 1f - readyPulse * (0.5f + 0.5f * Mathf.Sin(Time.time * 6f));
-            ring.color = color;
+            ring.color = levels.ColorOfLevel(levels.LevelOf(skill) + 1);
         }
     }
 }

@@ -8,8 +8,8 @@ using UnityEngine;
 public class Breakable : MonoBehaviour
 {
     [SerializeField] float maxHealth = 100f;
-    [Tooltip("Skills below this level do no damage.")]
-    [SerializeField] int requiredLevel = 1;
+    [Tooltip("Strikes worth less than this share of the full health do nothing.")]
+    [SerializeField, Range(0f, 0.2f)] float toughness = 0.02f;
     [Tooltip("Stand up again after the loose pieces are removed, to train on.")]
     [SerializeField] bool returns;
     [Tooltip("The undamaged model. Hidden when the object breaks.")]
@@ -45,7 +45,9 @@ public class Breakable : MonoBehaviour
 
     public bool IsBroken { get; private set; }
     public float FrontDepth => frontDepth;
-    public int RequiredLevel => requiredLevel;
+
+    /// <summary>The least damage that gets through.</summary>
+    public float MinDamage => maxHealth * toughness;
 
     /// <summary>False while it is not this object's turn: strikes land on it but do no damage.</summary>
     public bool CanBeHit { get; set; } = true;
