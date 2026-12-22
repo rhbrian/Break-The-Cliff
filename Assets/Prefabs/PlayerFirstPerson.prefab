@@ -825,15 +825,7 @@ MonoBehaviour:
     m_Id: 9a94f2f4-a617-4b92-80bf-ee0b45b3e397
     m_Processors: 
     m_Interactions: 
-    m_SingletonActionBindings:
-    - m_Name: 
-      m_Id: a429bcca-e583-4085-abb9-8c900656f832
-      m_Path: <Keyboard>/space
-      m_Interactions: 
-      m_Processors: 
-      m_Groups: 
-      m_Action: Palm
-      m_Flags: 0
+    m_SingletonActionBindings: []
     m_Flags: 0
     m_Priority: 0
   blendTime: 0.05
@@ -965,7 +957,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   forwardSpeed: 1.02
   sideSpeed: 0.9
-  sprintSpeed: 4
+  sprintSpeed: 8
   acceleration: 14
   standoff: 1.28
   maxDistance: 80
